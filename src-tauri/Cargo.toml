@@ -1,0 +1,91 @@
+[package]
+name = "vaultbox"
+version = "0.1.0"
+description = "VaultBox - 纯本地离线单机账号密码保险箱"
+authors = ["VaultBox"]
+license = "MIT"
+repository = "https://github.com/Mrwan007/VaultBox"
+edition = "2021"
+
+[lib]
+name = "vaultbox_lib"
+crate-type = ["staticlib", "rlib"]
+
+# Tauri CLI enables `custom-protocol` for production builds so the frontend is
+# embedded instead of loaded from devUrl (http://localhost:1420).
+[features]
+custom-protocol = ["tauri/custom-protocol"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+argon2 = "0.5"
+chacha20poly1305 = "0.10"
+sha2 = "0.10"
+hmac = "0.12"
+hkdf = "0.12"
+if-addrs = "0.13"
+zeroize = { version = "1", features = ["derive"] }
+rand = "0.8"
+base64 = "0.22"
+uuid = { version = "1", features = ["v4"] }
+chrono = "0.4"
+arboard = "3"
+rfd = "0.15"
+
+# Browser-autofill bridge: Win32 named pipes, registry native-host entries,
+# and input-desktop polling for screen-lock detection. No extra downloading:
+# these APIs are part of Windows itself.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_System_Pipes",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_Security",
+    "Win32_System_Registry",
+    "Win32_System_StationsAndDesktops",
+] }
+# UI Automation, global hotkey and foreground-window helpers for desktop
+# software autofill. Windows APIs only; no extra network or background service.
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_System_Com",
+    "Win32_System_Ole",
+    "Win32_System_Variant",
+    "Win32_System_Threading",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Input_KeyboardAndMouse",
+] }
+
+[patch.crates-io]
+webview2-com-sys = { path = "../third_party/webview2-com-sys" }
+
+# Argon2id is unusably slow in unoptimized debug builds; optimize its deps even in dev/test.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3
+
+[profile.dev.package.chacha20poly1305]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 1
+opt-level = "s"
+panic = "abort"
