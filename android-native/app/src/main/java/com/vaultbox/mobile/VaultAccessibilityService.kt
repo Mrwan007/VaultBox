@@ -76,48 +76,32 @@ class VaultAccessibilityService : AccessibilityService() {
             return
         }
         if (isImePackage(pkg) || pkg == "com.android.systemui" || pkg == "android") return
-        val isBrowser = pkg in BROWSER_PACKAGES
-        if (!isBrowser) {
-            // Native app: only react to password fields; unlock/disabled prompts are only
-            // shown for explicitly bound apps, and change/signup forms stay with AutofillService.
-            when (event.eventType) {
-                AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> hideOverlay()
-                AccessibilityEvent.TYPE_VIEW_FOCUSED -> {
-                    val src = event.source
-                    if (src != null && isPasswordNode(src)) onPasswordFocused(src, pkg)
-                    else if (src != null && src.isEditable) hideOverlay()
-                    else if (overlay == null) checkFocusedPassword(pkg, event.windowId)
-                }
-                AccessibilityEvent.TYPE_VIEW_CLICKED -> {
-                    val src = event.source
-                    if (src != null && isPasswordNode(src)) onPasswordFocused(src, pkg)
-                    else if (!checkFocusedPassword(pkg, event.windowId) && pkg != focusedPackage) hideOverlay()
-                }
-            }
-            return
-        }
+        val isBrowser = isBrowserPackage(pkg)
         when (event.eventType) {
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> hideOverlay()
             AccessibilityEvent.TYPE_VIEW_FOCUSED -> {
                 val src = event.source
-                if (src != null && isPasswordNode(src)) {
-                    onPasswordFocused(src, pkg)
-                } else if (src != null && src.isEditable && !isAddressBar(src)) {
-                    hideOverlay()
+                if (src != null && src.isEditable) {
+                    if (isAddressBar(src)) {
+                        hideOverlay()
+                    } else {
+                        onLoginFieldFocused(src, pkg, isBrowser)
+                    }
                 } else if (overlay == null) {
-                    checkFocusedPassword(pkg, event.windowId)
+                    checkFocusedLoginField(pkg, event.windowId, isBrowser)
                 }
             }
             AccessibilityEvent.TYPE_VIEW_CLICKED -> {
                 val src = event.source
-                if (src != null && isPasswordNode(src)) {
-                    onPasswordFocused(src, pkg)
-                } else if (!checkFocusedPassword(pkg, event.windowId)) {
-                    hideOverlay()
+                if (src != null && src.isEditable && !isAddressBar(src)) {
+                    onLoginFieldFocused(src, pkg, isBrowser)
+                } else if (!checkFocusedLoginField(pkg, event.windowId, isBrowser)) {
+                    if (isBrowser || pkg != focusedPackage) hideOverlay()
                 }
             }
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
-                // Some browsers (and Android 15+ web views) only report content changes when a
-                // web password field gains focus; debounce and inspect the browser's own window.
+                // Some browsers only report content changes when a web input gains focus (or the
+                // page finishes rendering the login form); debounce and inspect the browser window.
                 if (overlay == null) {
                     lastContentPkg = pkg
                     lastContentWindowId = event.windowId
@@ -125,14 +109,13 @@ class VaultAccessibilityService : AccessibilityService() {
                     handler.postDelayed(contentCheckRunnable, 180L)
                 }
             }
-            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> hideOverlay()
         }
     }
 
     private fun runContentCheck() {
         val pkg = lastContentPkg
         if (pkg.isEmpty() || overlay != null) return
-        checkFocusedPassword(pkg, lastContentWindowId)
+        checkFocusedLoginField(pkg, lastContentWindowId, isBrowserPackage(pkg))
     }
 
     /**
@@ -175,7 +158,7 @@ class VaultAccessibilityService : AccessibilityService() {
     }
 
     /** Inspect the focused input node of [pkg]'s window; used when events carry no source node. */
-    private fun checkFocusedPassword(pkg: String, windowId: Int = -1): Boolean {
+    private fun checkFocusedLoginField(pkg: String, windowId: Int = -1, isBrowser: Boolean = false): Boolean {
         val root = appRootFor(pkg, windowId) ?: return false
         var focused: AccessibilityNodeInfo? = null
         try {
@@ -185,9 +168,8 @@ class VaultAccessibilityService : AccessibilityService() {
         if (focused == null) {
             focused = collectEditableNodes(root).firstOrNull { it.isFocused }
         }
-        if (focused != null && isPasswordNode(focused)) {
-            onPasswordFocused(focused, pkg)
-            return true
+        if (focused != null && focused.isEditable && !isAddressBar(focused)) {
+            return onLoginFieldFocused(focused, pkg, isBrowser)
         }
         return false
     }
@@ -198,13 +180,30 @@ class VaultAccessibilityService : AccessibilityService() {
             p.contains("sogou") || p.contains("gboard") || p.contains("swiftkey")
     }
 
+    private fun isBrowserPackage(pkg: String): Boolean {
+        val p = pkg.lowercase(Locale.ROOT)
+        if (p in BROWSER_PACKAGES) return true
+        // Vendor system browsers (Honor, ColorOS, Sogou, 360, etc.) are often named *.browser.
+        return p.contains("browser") || p.contains("chrome") || p.contains("chromium") ||
+            p.contains("firefox") || p == "com.tencent.mtt" || p == "com.ucmobile" ||
+            p == "com.ucmobile.intl" || p == "com.google.android.googlequicksearchbox"
+    }
+
     private fun isPasswordNode(node: AccessibilityNodeInfo?): Boolean {
         if (node == null || !node.isEditable) return false
         if (node.isPassword) return true
         val variation = node.inputType and InputType.TYPE_MASK_VARIATION
-        return variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+        if (variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
             variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
             variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+        ) return true
+        val hint = ((node.hintText?.toString() ?: "") + " " + (node.contentDescription?.toString() ?: "")).lowercase(Locale.ROOT)
+        if (hint.contains("password") || hint.contains("密码")) {
+            val looksUser = hint.contains("username") || hint.contains("账号") || hint.contains("帐号") ||
+                hint.contains("用户") || hint.contains("邮箱") || hint.contains("手机") || hint.contains("email")
+            if (!looksUser) return true
+        }
+        return false
     }
 
     private fun isAddressBar(node: AccessibilityNodeInfo): Boolean {
@@ -212,6 +211,27 @@ class VaultAccessibilityService : AccessibilityService() {
         return id.contains("url_bar") || id.contains("urlbar") || id.contains("location_bar") ||
             id.contains("search_box") || id.contains("search_bar") || id.contains("toolbar") ||
             id.contains("omnibox") || id.contains("address")
+    }
+
+    private fun passwordNodesIn(root: AccessibilityNodeInfo): List<AccessibilityNodeInfo> =
+        collectEditableNodes(root).filter { isPasswordNode(it) && !isAddressBar(it) }
+
+    /** The account / username input immediately preceding [pw] in the same form, if any. */
+    private fun usernameForPassword(edits: List<AccessibilityNodeInfo>, pw: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        val idx = edits.indexOfFirst { sameNode(it, pw) }
+        if (idx <= 0) return null
+        for (i in idx - 1 downTo 0) {
+            val n = edits[i]
+            if (isAddressBar(n)) continue
+            if (isPasswordNode(n)) return null
+            val id = (n.viewIdResourceName ?: "").lowercase(Locale.ROOT)
+            val hint = ((n.hintText?.toString() ?: "") + " " + (n.contentDescription?.toString() ?: "")).lowercase(Locale.ROOT)
+            if (id.contains("search") || id.contains("url_bar") || id.contains("location_bar") ||
+                hint.contains("搜索") || hint.contains("search")
+            ) continue
+            return n
+        }
+        return null
     }
 
     private fun sameNode(a: AccessibilityNodeInfo?, b: AccessibilityNodeInfo?): Boolean {
@@ -267,7 +287,73 @@ class VaultAccessibilityService : AccessibilityService() {
             val host = extractHostFromAddressText(t)
             if (host != null) return host
         }
+        // Fallback for browsers with custom toolbars / unknown address-bar IDs (Quark, UC,
+        // vendor system browsers): scan native toolbar nodes outside the WebView subtree.
+        findHostByScanningWindow(root)?.let { return it }
+        try {
+            val list = windows
+            if (list != null) {
+                for (w in list) {
+                    if (w.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
+                    val r = try { w.root } catch (_: Exception) { null } ?: continue
+                    if ((r.packageName?.toString() ?: "") != pkg) continue
+                    if (sameNode(r, root)) continue
+                    findHostByScanningWindow(r)?.let { return it }
+                }
+            }
+        } catch (_: Exception) {
+        }
         return null
+    }
+
+    /**
+     * Find the current host from the browser's native toolbar (address bar / title bar) without
+     * relying on a fixed resource ID. Nodes inside a WebView subtree are skipped so page text is
+     * never mistaken for the address bar.
+     */
+    private fun findHostByScanningWindow(root: AccessibilityNodeInfo): String? {
+        val win = Rect()
+        try {
+            root.getBoundsInScreen(win)
+        } catch (_: Exception) {
+            return null
+        }
+        val topLimit = win.top + (win.height() * 0.30f).toInt()
+        val bottomLimit = win.bottom - (win.height() * 0.20f).toInt()
+        var fallback: String? = null
+        val stack = ArrayDeque<AccessibilityNodeInfo>()
+        stack.addLast(root)
+        var steps = 0
+        while (stack.isNotEmpty() && steps < 4000) {
+            val n = stack.removeLast()
+            steps++
+            try {
+                val cls = n.className?.toString() ?: ""
+                if (cls.contains("WebView", ignoreCase = true)) continue
+                val id = (n.viewIdResourceName ?: "").lowercase(Locale.ROOT)
+                val looksToolbar = id.contains("url") || id.contains("address") || id.contains("domain") ||
+                    id.contains("omnibox") || id.contains("search") || id.contains("title") || id.contains("host")
+                val text = (n.text?.toString() ?: "").ifBlank { n.contentDescription?.toString() ?: "" }.trim()
+                if (text.isNotEmpty() && text.length <= 160) {
+                    val b = Rect()
+                    n.getBoundsInScreen(b)
+                    val inEdge = b.top <= topLimit || b.top >= bottomLimit || looksToolbar
+                    if (inEdge) {
+                        val host = extractHostFromAddressText(text)
+                        if (host != null) {
+                            if (looksToolbar) return host
+                            if (fallback == null) fallback = host
+                        }
+                    }
+                }
+                for (i in n.childCount - 1 downTo 0) {
+                    val c = n.getChild(i) ?: continue
+                    stack.addLast(c)
+                }
+            } catch (_: Exception) {
+            }
+        }
+        return fallback
     }
 
     private fun appLabel(pkg: String): String {
@@ -279,36 +365,67 @@ class VaultAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun onPasswordFocused(node: AccessibilityNodeInfo, pkg: String) {
-        val root = appRootFor(pkg, node.windowId) ?: run { hideOverlay(); return }
-        val isBrowser = pkg in BROWSER_PACKAGES
+    /**
+     * Show the overlay when a login form field (password box OR the username / account box right
+     * before it in a single-password login form) gains focus. Returns true when the overlay was
+     * (re)shown for a login field.
+     */
+    private fun onLoginFieldFocused(field: AccessibilityNodeInfo, pkg: String, isBrowser: Boolean): Boolean {
+        val root = appRootFor(pkg, field.windowId) ?: run { hideOverlay(); return false }
+        val edits = collectEditableNodes(root)
+        val pwNodes = edits.filter { isPasswordNode(it) && !isAddressBar(it) }
+        if (pwNodes.isEmpty()) {
+            hideOverlay()
+            return false
+        }
+        val pw: AccessibilityNodeInfo
+        if (isPasswordNode(field)) {
+            if (isBrowser) {
+                if (pwNodes.size > 1) {
+                    val first = pwNodes.firstOrNull()
+                    if (first == null || !sameNode(first, field)) {
+                        // New-password / confirm fields are never auto-filled.
+                        hideOverlay()
+                        return false
+                    }
+                }
+                pw = field
+            } else {
+                // Native change/signup forms with several password fields are handled by the
+                // standard AutofillService; the overlay only fills simple login forms.
+                if (pwNodes.size != 1) {
+                    hideOverlay()
+                    return false
+                }
+                pw = field
+            }
+        } else {
+            // Username / account box: only when the page has a single password box and this field
+            // is the account input immediately preceding it (so search boxes / other inputs do
+            // not trigger the overlay).
+            if (pwNodes.size != 1) {
+                hideOverlay()
+                return false
+            }
+            pw = pwNodes[0]
+            val u = usernameForPassword(edits, pw)
+            if (u == null || !sameNode(u, field)) {
+                hideOverlay()
+                return false
+            }
+        }
         val key = if (isBrowser) {
-            currentBrowserHost(pkg, root) ?: run { hideOverlay(); return }
+            currentBrowserHost(pkg, root) ?: run { hideOverlay(); return false }
         } else {
             pkg
         }
-        val pwNodes = collectEditableNodes(root).filter { isPasswordNode(it) && !isAddressBar(it) }
-        if (!isBrowser) {
-            // Native change/signup forms with several password fields are handled by the
-            // standard AutofillService; the overlay only fills simple login forms.
-            if (pwNodes.size != 1) {
-                hideOverlay()
-                return
-            }
-        } else if (pwNodes.size > 1) {
-            val first = pwNodes.firstOrNull()
-            if (first == null || !sameNode(first, node)) {
-                // New-password / confirm fields are never auto-filled.
-                hideOverlay()
-                return
-            }
-        }
-        focusedPassword = node
+        focusedPassword = pw
         focusedPackage = pkg
-        focusedWindowId = node.windowId
+        focusedWindowId = pw.windowId
         focusedHost = key
         focusedApp = !isBrowser
         showStateOverlay()
+        return true
     }
 
     private fun openVaultApp(unlockHint: Boolean) {
@@ -517,19 +634,7 @@ class VaultAccessibilityService : AccessibilityService() {
             return
         }
         val userNode: AccessibilityNodeInfo? = if (pwNodes.size == 1) {
-            val idx = edits.indexOfFirst { sameNode(it, targetPw) }
-            var found: AccessibilityNodeInfo? = null
-            if (idx > 0) {
-                for (i in idx - 1 downTo 0) {
-                    val n = edits[i]
-                    if (isPasswordNode(n) || isAddressBar(n)) continue
-                    val id = (n.viewIdResourceName ?: "").lowercase(Locale.ROOT)
-                    if (id.contains("url_bar") || id.contains("location_bar") || id.contains("search")) continue
-                    found = n
-                    break
-                }
-            }
-            found
+            usernameForPassword(edits, targetPw)
         } else {
             null
         }
@@ -556,13 +661,17 @@ class VaultAccessibilityService : AccessibilityService() {
         private val BROWSER_PACKAGES = setOf(
             "com.android.chrome", "com.chrome.beta", "com.chrome.dev", "com.chrome.canary",
             "com.android.chromium", "com.google.android.apps.chrome", "org.chromium.chrome",
+            "com.google.android.googlequicksearchbox",
             "com.microsoft.emmx", "com.microsoft.emmx.beta", "com.microsoft.emmx.dev",
             "com.brave.browser", "org.mozilla.firefox", "org.mozilla.firefox_beta", "org.mozilla.focus",
             "com.sec.android.app.sbrowser", "com.opera.browser", "com.opera.mini.native",
-            "com.kiwibrowser.browser", "com.tencent.mtt", "com.UCMobile", "com.quark.browser",
-            "com.baidu.browser", "com.android.browser", "com.mi.globalbrowser", "com.heytap.browser",
-            "com.vivo.browser", "com.huawei.browser", "com.ecosia.android", "com.duckduckgo.mobile.android",
-            "com.vivaldi.browser", "com.alpha.browser",
+            "com.kiwibrowser.browser", "com.tencent.mtt", "com.ucmobile", "com.ucmobile.intl",
+            "com.quark.browser", "com.baidu.browser", "com.baidu.searchbox", "com.android.browser",
+            "com.mi.globalbrowser", "com.miui.browser", "com.heytap.browser", "com.coloros.browser",
+            "com.oplus.browser", "com.vivo.browser", "com.huawei.browser", "com.hihonor.browser",
+            "com.ecosia.android", "com.duckduckgo.mobile.android", "com.vivaldi.browser",
+            "com.alpha.browser", "com.sogou.browser", "com.qihoo.browser", "com.qihoo.contents",
+            "com.transsion.browser", "com.zte.browser", "com.lenovo.browser",
         )
         private val ADDRESS_BAR_IDS = listOf(
             "url_bar", "location_bar", "mozac_browser_toolbar_url_view", "search_box_text",
