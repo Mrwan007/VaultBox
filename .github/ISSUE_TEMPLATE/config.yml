@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 使用说明（docs/使用说明.md）
+    url: https://github.com/Mrwan007/VaultBox/blob/main/docs/使用说明.md
+    about: 安装、首次使用、自动填充、备份恢复、手机版、局域网同步与常见问题
+  - name: 更新日志（CHANGELOG.md）
+    url: https://github.com/Mrwan007/VaultBox/blob/main/CHANGELOG.md
+    about: 各版本新增功能、修复、验证结果与已知限制
+  - name: 安全漏洞报告（私密）
+    url: https://github.com/Mrwan007/VaultBox/security/advisories/new
+    about: 请勿在公开 Issue 中披露安全漏洞细节，使用 GitHub 私密漏洞报告

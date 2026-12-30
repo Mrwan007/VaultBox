@@ -1,0 +1,32 @@
+name: Feature Request
+description: "你有一个希望加入 VaultBox 的新功能或改进想法"
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交 **Feature Request** 前，请确认：
+
+        **1：** 你正在使用最新版本。
+        **2：** 你已经搜索过现有 Issue 与 [使用说明](https://github.com/Mrwan007/VaultBox/blob/main/docs/使用说明.md)，确认没有已实现的相同功能或重复建议。
+        **3：** 这个想法符合 VaultBox 的定位：**纯本地、离线、无账号、无云同步、无遥测、无在线更新**；唯一网络功能仅限同一 Wi-Fi 下手动开启的手机直连同步。任何需要联网 / 云服务 / 遥测 / 在线更新 / NAS 或网络共享备份的提议都不适合本项目。
+
+        > 注意：项目已明确暂不实现的方向（TOTP、附件、多保险库、PIN / Windows Hello、便携模式、Auto-Type、CLI、KDBX 导入、iOS 等）见使用说明第 17 节，仍欢迎补充你的使用场景，但请先确认不是已知计划外内容。
+  - type: textarea
+    attributes:
+      label: Feature Idea
+      description: "描述你希望看到的功能，以及它解决什么问题。"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Existing Solutions
+      description: "如果你在其他软件 / 密码管理器中看到过类似功能，欢迎附上参考或链接。"
+    validations:
+      required: false
+  - type: textarea
+    attributes:
+      label: Other
+      description: "其他你认为有帮助的信息（例如目标软件 / 设备 / 使用场景）。"
+    validations:
+      required: false

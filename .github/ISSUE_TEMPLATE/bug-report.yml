@@ -1,0 +1,68 @@
+name: Bug Report
+description: "VaultBox 本身存在可复现的缺陷（如果只是使用问题或需要帮助，请使用 User Support；如果是功能建议，请使用 Feature Request）"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交 **Bug Report** 前，请确认：
+
+        - **1：** 你正在使用最新版本（[GitHub Releases](https://github.com/Mrwan007/VaultBox/releases) 或最新 `main` 构建），并且只运行了一个 VaultBox 实例。
+        - **2：** 你已经搜索过现有 Issue，确认没有重复报告。
+        - **3：** 对于浏览器扩展问题，你已在「设置 → 自动填充」重新点过「注册桥接并导出扩展」并在浏览器扩展页刷新了 VaultBox 扩展。
+        - **4：** 这是 VaultBox 本身的缺陷（可以给出确切复现步骤），而不是使用问题；纯游戏 / 完全自绘且没有可聚焦输入框的界面、管理员权限程序未点「以管理员身份重新启动」等属于已知限制，详见 [使用说明](https://github.com/Mrwan007/VaultBox/blob/main/docs/使用说明.md)。
+
+        ## Very Important
+
+        请**不要**在 Issue 中粘贴真实的主密码、恢复密钥、保险库文件、备份文件或任何真实账号凭据。安全漏洞请通过 [Security Advisories](https://github.com/Mrwan007/VaultBox/security/advisories/new) 私密报告。
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 平台
+      description: 问题发生在哪个平台上？
+      options:
+        - Windows 桌面版（VaultBox.exe）
+        - 浏览器扩展（Edge / Chrome）
+        - Android 手机版（VaultBox-Mobile.apk）
+        - 手机 ↔ 电脑局域网同步
+        - 其他 / 不确定
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Expected Behavior
+      description: "你期望发生什么？"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Actual Behavior
+      description: "实际发生了什么？如果可能请附上截图（注意遮挡敏感信息）。"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to Reproduce
+      description: "请描述如何稳定复现该问题（例如：打开哪个页面 / 程序、使用的按键或设置、哪些账号绑定等）。"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Environment
+      description: "环境信息：VaultBox 版本（例如 0.1.0 / Android 0.4.0）、Windows 版本或 Android 版本 / 机型、目标桌面软件名称与版本、浏览器版本等。"
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Logs / Screenshots
+      description: "如有界面错误提示、系统提示框或相关日志请粘贴在这里（不要包含敏感信息）。"
+      render: powershell
+    validations:
+      required: false
+  - type: textarea
+    attributes:
+      label: Other
+      description: "其他你认为有帮助的信息。"
+    validations:
+      required: false

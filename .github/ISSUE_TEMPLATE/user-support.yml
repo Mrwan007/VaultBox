@@ -1,0 +1,39 @@
+name: User Support
+description: "需要帮助、使用中遇到疑问，或不确定是不是 Bug"
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交 **User Support** 前，请确认：
+
+        **1：** 你正在使用最新版本，并已阅读 [使用说明](https://github.com/Mrwan007/VaultBox/blob/main/docs/使用说明.md) 与其中的 FAQ。
+        **2：** 你已经在 [现有 Issues](https://github.com/Mrwan007/VaultBox/issues) 中搜索过类似问题。
+
+        请**不要**在 Issue 中粘贴真实主密码、恢复密钥、保险库文件或备份文件。
+  - type: textarea
+    attributes:
+      label: Your Question
+      description: "请尽量详细地描述你的问题或需求。"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Environment
+      description: "VaultBox 版本、Windows / Android 版本、目标桌面软件名称与版本等（如相关）。"
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    attributes:
+      label: Logs / Screenshots
+      description: "如果问题与报错有关，请粘贴相关提示框文字或截图（遮挡敏感信息）。"
+      render: powershell
+    validations:
+      required: false
+  - type: textarea
+    attributes:
+      label: Other
+      description: "其他你认为有帮助的信息。"
+    validations:
+      required: false
