@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "VaultBox 自动填充",
+  "version": "0.2.0",
+  "description": "VaultBox 本地离线密码保险箱的浏览器自动填充与改密检测扩展（只与本机 VaultBox 通信，不联网）。",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnzzcDPHDU/XrsjygGQZrXsAdIyUph+loYluktLDgkVmBlWGVjE/+y8OsfKVTT2l6eeX9gCJKzlIRX0YGNoeVvqZ1qTVaSy0j4gxRDr1vboVLzPRYi3U9jtw548a+fIT5EUlP+c8cKbFT4nSoCAw2Lk072X/wVUSdWiqroENXsPEcLlcAdGKoGz3kmyja3gDm7GWFlTzojpU4JLOFvYoz2MBscgk7KZSVRR5REPyweZQYEMMBTzo/EMW1mdPsl0itEeQ2WBd/8sex1GgZ9e9gYykdoESpZlp8mKoVkMOW0J0AlC6krPCRKoYFx+mPIfesk/MeFuUh1xXpcVV6eFAs1QIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": ["nativeMessaging", "storage", "activeTab"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "VaultBox 自动填充",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["icons/icon32.png", "icons/icon48.png"],
+      "matches": ["http://*/*", "https://*/*"]
+    }
+  ]
+}

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>VaultBox 自动填充</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        width: 352px;
+        min-height: 180px;
+        background: #15130f;
+        color: #f5efe0;
+        font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+        font-size: 13px;
+        line-height: 1.55;
+      }
+      .wrap {
+        padding: 14px 14px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .head img {
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+      }
+      .head .name {
+        font-weight: 700;
+        font-size: 14px;
+        letter-spacing: 0.02em;
+      }
+      .head .sub {
+        font-size: 11px;
+        color: #b9ad8f;
+      }
+      .pill {
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border-radius: 999px;
+        padding: 2px 9px;
+        font-size: 11px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #c3b795;
+        white-space: nowrap;
+      }
+      .pill.ok {
+        border-color: rgba(74, 222, 128, 0.55);
+        color: #86efac;
+      }
+      .pill.warn {
+        border-color: rgba(251, 191, 36, 0.6);
+        color: #fcd34d;
+      }
+      .pill.err {
+        border-color: rgba(248, 113, 113, 0.6);
+        color: #fca5a5;
+      }
+      .site {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(255, 255, 255, 0.045);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 9px;
+        padding: 7px 9px;
+        font-size: 12px;
+        color: #d9cfb7;
+      }
+      .site b {
+        color: #f5efe0;
+        font-weight: 600;
+        word-break: break-all;
+      }
+      .card {
+        border-radius: 11px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.03);
+        padding: 10px 11px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .card.warn {
+        border-color: rgba(251, 191, 36, 0.45);
+        background: rgba(251, 191, 36, 0.06);
+      }
+      .card.err {
+        border-color: rgba(248, 113, 113, 0.45);
+        background: rgba(248, 113, 113, 0.06);
+      }
+      .card.ok {
+        border-color: rgba(74, 222, 128, 0.35);
+        background: rgba(74, 222, 128, 0.05);
+      }
+      .card .t {
+        font-weight: 600;
+        font-size: 13px;
+      }
+      .card .d {
+        color: #c9bea4;
+        font-size: 12px;
+        word-break: break-word;
+      }
+      .btn {
+        appearance: none;
+        border: 1px solid rgba(212, 175, 55, 0.55);
+        background: transparent;
+        color: #f5efe0;
+        border-radius: 8px;
+        padding: 5px 11px;
+        font-size: 12px;
+        font-family: inherit;
+        cursor: pointer;
+        line-height: 1.45;
+      }
+      .btn:hover {
+        background: rgba(212, 175, 55, 0.16);
+      }
+      .btn.primary {
+        background: #d4af37;
+        border-color: #d4af37;
+        color: #1b1608;
+        font-weight: 600;
+      }
+      .btn.primary:hover {
+        background: #e2c153;
+      }
+      .btn:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      .btn.sm {
+        padding: 3px 9px;
+        font-size: 12px;
+        flex: none;
+      }
+      .rows {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 9px;
+        padding: 7px 8px 7px 10px;
+      }
+      .row .grow {
+        flex: 1;
+        min-width: 0;
+      }
+      .row .title {
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .row .user {
+        font-size: 12px;
+        color: #c3b795;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 11px;
+        color: #8f856c;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+        padding-top: 8px;
+      }
+      .foot .privacy {
+        min-width: 0;
+        flex: 1;
+      }
+      .foot button {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: #d4af37;
+        font-size: 11px;
+        font-family: inherit;
+        cursor: pointer;
+        padding: 0;
+        white-space: nowrap;
+      }
+      .foot button:hover {
+        text-decoration: underline;
+      }
+      code {
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 11.5px;
+        color: #ecdcae;
+        word-break: break-all;
+      }
+      .steps {
+        margin: 0;
+        padding-left: 17px;
+        color: #c9bea4;
+        font-size: 12px;
+      }
+      .steps li {
+        margin: 2px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="head">
+        <img src="icons/icon48.png" alt="" />
+        <div>
+          <div class="name">VaultBox 自动填充</div>
+          <div class="sub">本地离线 · 只与本机 VaultBox 通信</div>
+        </div>
+        <span id="pill" class="pill">检测中…</span>
+      </div>
+
+      <div class="site">
+        <span>当前网站</span>
+        <b id="site">—</b>
+      </div>
+
+      <div id="content"></div>
+
+      <div class="foot">
+        <span class="privacy">匹配与填充都在本机完成，不访问互联网。</span>
+        <button id="refresh" type="button">重新检测</button>
+      </div>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>
