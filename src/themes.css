@@ -1,0 +1,6 @@
+/* VaultBox visual styles (all four are built in and switchable in Settings → 外观) */
+@import "./themes/base.css";
+@import "./themes/gold.css";
+@import "./themes/paper.css";
+@import "./themes/glass.css";
+@import "./themes/heritage.css";

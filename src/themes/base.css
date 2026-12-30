@@ -1,0 +1,305 @@
+/* ==========================================================================
+   Theme infrastructure shared by all four visual styles
+   ========================================================================== */
+
+:root {
+  --display-font: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "Roboto", "Noto Sans SC", "Noto Sans CJK SC", sans-serif;
+  --serif: "Palatino Linotype", "Palatino", "Georgia", "Noto Serif SC", "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
+  --font: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Roboto", "Noto Sans SC", "Noto Sans CJK SC", sans-serif;
+  --mono: "Cascadia Mono", "Cascadia Code", Consolas, "Roboto Mono", "Droid Sans Mono", "SFMono-Regular", "Courier New", monospace;
+}
+
+/* --------------------------------------------------------------------------
+   Brand mark (inline SVG variants; CSS reveals the one matching data-theme)
+   -------------------------------------------------------------------------- */
+
+.brand-mark {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  line-height: 0;
+}
+.brand-mark svg {
+  width: 100%;
+  height: 100%;
+  display: none;
+}
+.brand-mark svg[data-bm="gold"] {
+  display: block;
+}
+[data-theme="paper"] .brand-mark svg[data-bm="gold"],
+[data-theme="glass"] .brand-mark svg[data-bm="gold"],
+[data-theme="heritage"] .brand-mark svg[data-bm="gold"] {
+  display: none;
+}
+[data-theme="paper"] .brand-mark svg[data-bm="paper"],
+[data-theme="glass"] .brand-mark svg[data-bm="glass"],
+[data-theme="heritage"] .brand-mark svg[data-bm="heritage"] {
+  display: block;
+}
+
+/* Sidebar brand block uses BrandMark instead of the old <img> */
+.side-brand .brand-mark {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+
+/* Monogram avatars are shown by the gold style only */
+.item-avatar .av-emoji {
+  display: inline;
+}
+.item-avatar .av-mono {
+  display: none;
+  letter-spacing: 0;
+}
+
+/* Generic scrollbars adapt to theme through --border-strong */
+html[data-theme] .side-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+html[data-theme] .side-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 99px;
+  border: 0;
+}
+html[data-theme] .side-scroll:hover::-webkit-scrollbar-thumb {
+  background: rgba(140, 140, 160, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   Appearance settings — theme picker cards
+   -------------------------------------------------------------------------- */
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.theme-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 10px;
+  text-align: left;
+  border-radius: var(--radius, 12px);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+.theme-card:hover {
+  border-color: var(--border-strong);
+  background: var(--panel-3);
+  transform: translateY(-1px);
+}
+.theme-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow-soft);
+}
+
+.theme-shot {
+  position: relative;
+  height: 128px;
+  border-radius: max(2px, calc(var(--radius, 12px) - 3px));
+  overflow: hidden;
+  display: flex;
+  background: var(--tp-bg);
+  border: 1px solid var(--tp-line);
+  pointer-events: none;
+}
+.theme-shot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--tp-glow);
+  pointer-events: none;
+}
+.tp-side {
+  width: 29%;
+  padding: 10px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--tp-side);
+  border-right: 1px solid var(--tp-line);
+  position: relative;
+  z-index: 1;
+}
+.tp-brand {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 4px;
+}
+.tp-logo {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--tp-accent-bg);
+  flex-shrink: 0;
+}
+.tp-brandbar {
+  height: 5px;
+  width: 30px;
+  border-radius: 2px;
+  background: var(--tp-side-text);
+  opacity: 0.75;
+}
+.tp-nav {
+  height: 7px;
+  border-radius: 3px;
+  background: var(--tp-side-text);
+  opacity: 0.26;
+}
+.tp-nav.short {
+  width: 62%;
+}
+.tp-nav.active {
+  background: var(--tp-side-active-bg);
+  opacity: 1;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tp-side-active-text) 35%, transparent);
+}
+.tp-side-foot {
+  margin-top: auto;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--tp-side-text);
+  opacity: 0.18;
+}
+.tp-main {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+  z-index: 1;
+}
+.tp-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.tp-search {
+  flex: 1;
+  height: 12px;
+  border-radius: 99px;
+  background: var(--tp-panel);
+  border: 1px solid var(--tp-line);
+}
+.tp-btn {
+  width: 34px;
+  height: 12px;
+  border-radius: calc(var(--tp-radius) + 2px);
+  background: var(--tp-accent-bg);
+}
+.tp-title {
+  width: 42%;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--tp-text);
+  opacity: 0.85;
+  margin: 1px 0 2px;
+}
+.tp-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px;
+  border-radius: var(--tp-radius);
+  background: var(--tp-panel);
+  border: 1px solid var(--tp-line);
+}
+.tp-av {
+  width: 16px;
+  height: 16px;
+  border-radius: max(2px, calc(var(--tp-radius) * 0.8));
+  background: var(--tp-accent-bg);
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+.tp-lines {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.tp-lines span {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--tp-text);
+  opacity: 0.55;
+  width: 70%;
+}
+.tp-lines span.short {
+  width: 45%;
+  opacity: 0.28;
+}
+.tp-chip {
+  width: 22px;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--tp-side-active-bg);
+  flex-shrink: 0;
+}
+
+.theme-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0 2px 2px;
+  min-width: 0;
+}
+.theme-name {
+  font-family: var(--display-font);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text);
+}
+.theme-current {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.theme-mood {
+  padding: 1px 7px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.theme-tagline {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--accent-strong);
+}
+.theme-desc {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+@media (max-width: 720px) {
+  .theme-grid {
+    grid-template-columns: 1fr;
+  }
+}
