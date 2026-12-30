@@ -32,7 +32,7 @@ VaultBox 是一款本地优先、严格离线的账号密码保险箱：电脑�
 - **系统集成**：Windows 开机自启（仅当前用户 `HKCU\...\Run` 的 `VaultBox` 单值，`--autostart` 隐藏到托盘）；系统托盘；关闭窗口最小化到托盘；自定义桌面自动填充快捷键并同步托盘菜单文字。
 - **备份与迁移**：`.vaultbox` 自包含加密备份（密码或恢复密钥可验证 / 恢复）；多备份文件夹、防抖自动备份、保留份数、同盘提醒；恢复支持验证预览、合并到当前保险库或覆盖恢复（`safety/` 保护副本）。
 - **界面主题**：曜夜鎏金 / 晨雾纸白 / 极光玻璃 / 墨绿账簿。
-- **手机版（Android 0.5.1）**：系统自动填充服务（https 网页 + App）、改密检测与**登录成功后自动保存 / 更新账号**（系统保存提示 + 自动分类 + 新建 / 更新均可撤销）、精确通知状态与权限引导、可选无障碍辅助填充（默认关闭；`http://` 页面及夸克 / UC / 自带浏览器等不接入系统自动填充时使用）、后台自动锁定、截屏防护；条目可绑定 `autofillPackages`。
+- **手机版（Android 0.5.2）**：系统自动填充服务（https 网页 + App）、改密检测与**登录成功后自动保存 / 更新账号**（系统保存提示 + 自动分类 + 新建 / 更新均可撤销）、精确通知状态与权限引导、可选无障碍辅助填充（默认关闭；`http://` 页面及夸克 / UC / 自带浏览器等不接入系统自动填充时使用；0.5.2 修复了系统候选弹窗出现时小条不显示的问题）、后台自动锁定、截屏防护；条目可绑定 `autofillPackages`。
 - **局域网同步**：`server/lansync.mjs`、`src-tauri/src/lansync.rs`、`android-native` 三端同一协议，按条目 `updatedAt` 合并，分类 / 模板 / 标签取并集。
 
 ## Downloads
@@ -40,7 +40,7 @@ VaultBox 是一款本地优先、严格离线的账号密码保险箱：电脑�
 | 产品 | 获取方式 |
 | --- | --- |
 | **Windows 桌面版（0.1.0）** | [GitHub Releases](https://github.com/Mrwan007/VaultBox/releases) 下载 `VaultBox.exe`（单文件，免安装；需要系统自带 WebView2 Runtime，Win11 默认已装） |
-| **Android 手机版（0.5.1）** | [GitHub Releases](https://github.com/Mrwan007/VaultBox/releases) 下载 `VaultBox-Mobile.apk`（Android 7.0+，需允许安装未知来源应用；可与 0.4.0 / 0.4.1 / 0.5.0 直接覆盖升级） |
+| **Android 手机版（0.5.2）** | [GitHub Releases](https://github.com/Mrwan007/VaultBox/releases) 下载 `VaultBox-Mobile.apk`（Android 7.0+，需允许安装未知来源应用；可与 0.4.0 / 0.4.1 / 0.5.0 / 0.5.1 直接覆盖升级） |
 | **网页本地服务模式（开发 / 免编译）** | 安装 Node.js 24.7+ 后运行 `npm start`，在 Edge / Chrome 应用窗口中打开（仅保存设置与保险库本体；浏览器扩展桥接 / 桌面自动填充 / 开机自启仅 `VaultBox.exe` 提供） |
 | **源码构建** | 见下方 [Manual install](#manual-install) 与 [docs/开发说明.md](docs/开发说明.md) |
 

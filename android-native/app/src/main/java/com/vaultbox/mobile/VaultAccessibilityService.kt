@@ -19,6 +19,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -36,10 +37,14 @@ class VaultAccessibilityService : AccessibilityService() {
     private var overlay: View? = null
     private val handler = Handler(Looper.getMainLooper())
     private val hideRunnable = Runnable { hideOverlay() }
+    private val contentCheckRunnable = Runnable { runContentCheck() }
     private var focusedPassword: AccessibilityNodeInfo? = null
     private var focusedPackage: String = ""
+    private var focusedWindowId: Int = -1
     private var focusedHost: String = ""
     private var focusedApp: Boolean = false
+    private var lastContentPkg: String = ""
+    private var lastContentWindowId: Int = -1
 
     private val store: VaultStore
         get() = (application as VaultBoxApp).store
@@ -70,8 +75,9 @@ class VaultAccessibilityService : AccessibilityService() {
             }
             return
         }
-        if (isImePackage(pkg) || pkg == "com.android.systemui") return
-        if (pkg !in BROWSER_PACKAGES) {
+        if (isImePackage(pkg) || pkg == "com.android.systemui" || pkg == "android") return
+        val isBrowser = pkg in BROWSER_PACKAGES
+        if (!isBrowser) {
             // Native app: only react to password fields; unlock/disabled prompts are only
             // shown for explicitly bound apps, and change/signup forms stay with AutofillService.
             when (event.eventType) {
@@ -79,11 +85,13 @@ class VaultAccessibilityService : AccessibilityService() {
                 AccessibilityEvent.TYPE_VIEW_FOCUSED -> {
                     val src = event.source
                     if (src != null && isPasswordNode(src)) onPasswordFocused(src, pkg)
+                    else if (src != null && src.isEditable) hideOverlay()
+                    else if (overlay == null) checkFocusedPassword(pkg, event.windowId)
                 }
                 AccessibilityEvent.TYPE_VIEW_CLICKED -> {
                     val src = event.source
                     if (src != null && isPasswordNode(src)) onPasswordFocused(src, pkg)
-                    else if (overlay != null) hideOverlay()
+                    else if (!checkFocusedPassword(pkg, event.windowId) && pkg != focusedPackage) hideOverlay()
                 }
             }
             return
@@ -95,18 +103,93 @@ class VaultAccessibilityService : AccessibilityService() {
                     onPasswordFocused(src, pkg)
                 } else if (src != null && src.isEditable && !isAddressBar(src)) {
                     hideOverlay()
+                } else if (overlay == null) {
+                    checkFocusedPassword(pkg, event.windowId)
                 }
             }
             AccessibilityEvent.TYPE_VIEW_CLICKED -> {
                 val src = event.source
                 if (src != null && isPasswordNode(src)) {
                     onPasswordFocused(src, pkg)
-                } else {
+                } else if (!checkFocusedPassword(pkg, event.windowId)) {
                     hideOverlay()
+                }
+            }
+            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
+                // Some browsers (and Android 15+ web views) only report content changes when a
+                // web password field gains focus; debounce and inspect the browser's own window.
+                if (overlay == null) {
+                    lastContentPkg = pkg
+                    lastContentWindowId = event.windowId
+                    handler.removeCallbacks(contentCheckRunnable)
+                    handler.postDelayed(contentCheckRunnable, 180L)
                 }
             }
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> hideOverlay()
         }
+    }
+
+    private fun runContentCheck() {
+        val pkg = lastContentPkg
+        if (pkg.isEmpty() || overlay != null) return
+        checkFocusedPassword(pkg, lastContentWindowId)
+    }
+
+    /**
+     * Returns the root node of [pkg]'s application window. Do not use rootInActiveWindow
+     * directly: when the system autofill suggestion popup or the IME is focused, the active
+     * window is the popup (package "android" / IME), not the browser, which previously made
+     * the overlay silently disappear on real browsers.
+     */
+    private fun appRootFor(pkg: String, preferredWindowId: Int = -1): AccessibilityNodeInfo? {
+        var best: AccessibilityNodeInfo? = null
+        var bestScore = Int.MIN_VALUE
+        var bestArea = -1L
+        try {
+            val list = windows
+            if (list != null) {
+                for (w in list) {
+                    if (w.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
+                    val root = try { w.root } catch (_: Exception) { null } ?: continue
+                    val rpkg = root.packageName?.toString() ?: ""
+                    if (rpkg != pkg) continue
+                    val b = Rect()
+                    w.getBoundsInScreen(b)
+                    val area = b.width().toLong() * b.height().toLong()
+                    var score = 0
+                    if (w.id == preferredWindowId) score += 100
+                    if (w.isFocused) score += 10
+                    if (w.isActive) score += 10
+                    if (score > bestScore || (score == bestScore && area > bestArea)) {
+                        best = root
+                        bestScore = score
+                        bestArea = area
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
+        if (best != null) return best
+        val active = rootInActiveWindow
+        return if (active != null && active.packageName?.toString() == pkg) active else null
+    }
+
+    /** Inspect the focused input node of [pkg]'s window; used when events carry no source node. */
+    private fun checkFocusedPassword(pkg: String, windowId: Int = -1): Boolean {
+        val root = appRootFor(pkg, windowId) ?: return false
+        var focused: AccessibilityNodeInfo? = null
+        try {
+            focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+        } catch (_: Exception) {
+        }
+        if (focused == null) {
+            focused = collectEditableNodes(root).firstOrNull { it.isFocused }
+        }
+        if (focused != null && isPasswordNode(focused)) {
+            onPasswordFocused(focused, pkg)
+            return true
+        }
+        return false
     }
 
     private fun isImePackage(pkg: String): Boolean {
@@ -197,7 +280,7 @@ class VaultAccessibilityService : AccessibilityService() {
     }
 
     private fun onPasswordFocused(node: AccessibilityNodeInfo, pkg: String) {
-        val root = rootInActiveWindow ?: run { hideOverlay(); return }
+        val root = appRootFor(pkg, node.windowId) ?: run { hideOverlay(); return }
         val isBrowser = pkg in BROWSER_PACKAGES
         val key = if (isBrowser) {
             currentBrowserHost(pkg, root) ?: run { hideOverlay(); return }
@@ -222,6 +305,7 @@ class VaultAccessibilityService : AccessibilityService() {
         }
         focusedPassword = node
         focusedPackage = pkg
+        focusedWindowId = node.windowId
         focusedHost = key
         focusedApp = !isBrowser
         showStateOverlay()
@@ -394,6 +478,7 @@ class VaultAccessibilityService : AccessibilityService() {
 
     private fun hideOverlay() {
         handler.removeCallbacks(hideRunnable)
+        handler.removeCallbacks(contentCheckRunnable)
         val v = overlay
         overlay = null
         focusedPassword = null
@@ -418,7 +503,8 @@ class VaultAccessibilityService : AccessibilityService() {
     }
 
     private fun fillFromOverlay(match: AutofillMatch) {
-        val root = rootInActiveWindow
+        val pkg = focusedPackage
+        val root = appRootFor(pkg, focusedWindowId)
         if (root == null) {
             hideOverlay()
             return

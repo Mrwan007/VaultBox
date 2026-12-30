@@ -5,7 +5,7 @@
 > **发布约定（从 0.1.0 起生效）**：每次发布新版本，必须同时完成以下事项，缺一不可：
 > 1. 在本文**最顶部**新增 `## [版本号] - YYYY-MM-DD` 小节，写明新增 / 变更 / 修复 / 安全 / 验证 / 已知限制 / 升级说明；
 > 2. 同步更新 [`docs/使用说明.md`](docs/使用说明.md) 中受影响的功能说明与界面路径，并在文首更新「适用版本 / 文档更新日期」；
-> 3. 同步修改版本号：Windows 桌面版 `package.json`、`src-tauri/Cargo.toml`、`src-tauri/tauri.conf.json`（当前均为 `0.1.0`）；Android `android-native/app/build.gradle.kts` 的 `versionName` / `versionCode`（当前 `0.5.1` / `7`）；
+> 3. 同步修改版本号：Windows 桌面版 `package.json`、`src-tauri/Cargo.toml`、`src-tauri/tauri.conf.json`（当前均为 `0.1.0`）；Android `android-native/app/build.gradle.kts` 的 `versionName` / `versionCode`（当前 `0.5.2` / `8`）；
 > 4. 重新执行构建与测试，并在本文件的小节中记录验证结果；`dist/`、`VaultBox.exe`、`VaultBox-Mobile.apk` 与文档保持同版本。
 >
 > 版本号采用语义化版本 `主版本.次版本.修订号`：功能新增升次版本，问题修复升修订号，不兼容的数据/协议变更升主版本（当前数据格式与备份格式的兼容性见各版本说明）。
@@ -19,7 +19,7 @@
 | 文件 | 版本 | 说明 |
 | --- | --- | --- |
 | `VaultBox.exe` | Windows 桌面版 **0.1.0** | 单文件自包含（Tauri 2 + Rust 后端 + 内嵌界面 + 浏览器扩展 + `WebView2Loader.dll`），无需安装、无需 Node.js；5,235,712 字节，SHA-256 `2741B63B605B1A4CA0B1AB5CACEB33E7030306CC7217DCFFF36610144654A807` |
-| `VaultBox-Mobile.apk` | Android 原生版 **0.5.1**（versionCode 7） | 2026-12-31 更新：在 0.5.0（**登录成功后自动保存 / 更新账号**、**修复 Android 13+ 通知权限问题**）基础上，新增「网页登录没反应？先看这里」兼容性说明（http:// 页面与不支持系统自动填充的浏览器）并改进无障碍辅助填充的地址栏识别（支持带「不安全」等前后缀的地址栏文本、更多浏览器地址栏 ID）；10,041,163 字节，SHA-256 `F688116533F7C31367A1D0EB21D8206C43791D5DB32BD026A0BEB39B8C89D00C`；详见下方 `[0.5.1]` 小节 |
+| `VaultBox-Mobile.apk` | Android 原生版 **0.5.2**（versionCode 8） | 2026-12-31 修复：**无障碍辅助填充在系统自动填充候选弹窗 / 输入法成为活动窗口时不显示的问题**（改用 `AccessibilityService.windows` 按包名定位浏览器窗口，新增内容变化监听与焦点回查）；包含 0.5.1 的网页兼容性说明与 0.5.0 的登录自动保存 / 更新 / 通知修复；10,041,163 字节，SHA-256 `9E8FC93CBC9203D585D76F6A28E248F8E0B93A9A7F4CE9397A772A234822C2DC`；详见下方 `[0.5.2]` 小节 |
 
 本次是首个公开开源版本（规划中），0.1.0 汇总了此前全部桌面 / 手机功能，并在最后一轮补充了**管理员权限程序（雷神加速器 `leigod.exe` 等）的桌面自动填充支持**与**发布文档体系**。
 
@@ -108,7 +108,7 @@
 - 备份列表、手动立即备份、验证备份、从备份恢复；恢复前先「验证并预览」，已解锁时可选择**合并到当前保险库**（按 `updatedAt` 合并，较新覆盖较旧、本机独有数据保留）或**覆盖恢复**（二次确认，覆盖前自动复制现有 `vault.vbx` 到 `safety/` 作为保护副本，替换后重建后端会话并刷新界面；暂停 / 排空自动保存避免旧数据写回）。
 - 导出加密备份 `.vaultbox`；导出明文 CSV / JSON（需重新验证主密码或恢复密钥，界面明确警告未加密）；CSV 导入向导（UTF-8、自动列映射、预览、跳过无法识别行）。
 
-**手机版（Android 原生 0.5.1）与局域网同步**
+**手机版（Android 原生 0.5.2）与局域网同步**
 
 - 原生 Kotlin + Jetpack Compose，`com.vaultbox.mobile`，`minSdk 24`、`targetSdk 35`；同一套 Argon2id + XChaCha20-Poly1305 加密格式与四种主题；锁定竖屏；禁止截屏 / 录屏与最近任务预览；剪贴板定时清除；退到后台 1 / 5 / 15 / 30 分钟或永不自动锁定（默认 5 分钟）。
 - 系统自动填充服务（Android 8.0+）：浏览器按域名匹配、原生 App 按包名 / 显式绑定 `autofillPackages` 匹配；网页自动填充与 App 自动填充两个独立开关；锁定状态给出解锁提示（原生 App 仅对已绑定 App 提示）；改密表单自动填旧密码，通过系统保存提示完成改密检测，自动更新密码、写入密码历史并发出带「撤销」动作的本机通知；可选无障碍辅助填充（默认关闭，只处理浏览器与单密码框原生 App 登录表单）。
@@ -154,7 +154,7 @@
   3. 结果：雷神加速器「手机号」输入框被填入测试号码 `13800138000`、「密码」输入框出现 15 个圆点（测试密码 `OldPass-Alpha-1`），VaultBox 右下角提示「已填充『Alpha 测试站』到 leigod.exe（13800138000）」（截图 `%TEMP%\vbx-e2e\elev-driver-filled.png`）。
   4. 过程中确认的两个现象：① 雷神加速器「手机号」输入框只接受数字（用邮箱 `alice@example.com` 作为测试用户名时手机号框拒绝该值，改用纯数字手机号即正常填入）；② WebView2 Runtime 150+ 在宿主以管理员身份运行时按安全策略忽略 `WEBVIEW2_*` 环境变量（含用于测试的 `--remote-debugging-port`），因此提权实例无法用 CDP 驱动，该测试改用 UI Automation + 模拟键盘完成（不影响任何产品功能）。
 - 未纳入自动化的部分：UAC 确认框本身无法由脚本自动点击（Windows 安全桌面），需要人工点「是」；将来如接入 CI，可考虑使用非交互测试驱动或自动提权测试专用构建。
-- Android 原生版 0.5.1：见下方 `[0.5.1] - 2026-12-31` 小节（在 0.5.0 登录自动保存 / 通知修复基础上补充网页兼容性指引与无障碍适配；同一签名可直接覆盖 0.4.0 / 0.4.1 / 0.5.0）；此前的 MuMu 模拟器（Android 12 / 15）实测结论见 `docs/使用说明.md` 第 13 节，尚未在实体手机上验证。
+- Android 原生版 0.5.2：见下方 `[0.5.2] - 2026-12-31` 小节（修复无障碍辅助填充不显示的问题；包含 0.5.1 网页兼容性指引与 0.5.0 登录自动保存 / 通知修复；同一签名可直接覆盖 0.4.0 / 0.4.1 / 0.5.0 / 0.5.1）；此前的 MuMu 模拟器（Android 12 / 15）实测结论见 `docs/使用说明.md` 第 13 节，尚未在实体手机上验证。
 
 ### 已知限制
 
@@ -173,11 +173,56 @@
   3. 启动并解锁后，在「设置 → 自动填充」点击一次 **「注册桥接并导出扩展」** 刷新扩展文件与本机消息宿主路径，然后到 `edge://extensions` / `chrome://extensions` 重新加载 VaultBox 扩展。
   4. 数据文件 `vault.vbx` 与 `.vaultbox` 备份格式保持兼容，无需迁移；首次启动会自动释放新的 `WebView2Loader.dll` 到数据目录。
 - 需要使用管理员权限程序（如雷神加速器）时：升级后在「设置 → 自动填充 → 管理员权限程序」点击「以管理员身份重新启动」，在 UAC 中点「是」，重新解锁保险库后即可填充。
-- Android 原生版已同步更新为 **0.5.1**（同一签名，`VaultBox-Mobile.apk` 可直接覆盖安装 0.4.0 / 0.4.1 / 0.5.0；更新内容见 `[0.5.1]` 小节）；Windows 桌面版 `VaultBox.exe` 仍为 0.1.0，无需重新下载。
+- Android 原生版已同步更新为 **0.5.2**（同一签名，`VaultBox-Mobile.apk` 可直接覆盖安装 0.4.0 / 0.4.1 / 0.5.0 / 0.5.1；更新内容见 `[0.5.2]` 小节）；Windows 桌面版 `VaultBox.exe` 仍为 0.1.0，无需重新下载。
 
 ---
 
-## [0.5.1] - 2026-12-31（Android 原生版，当前 `VaultBox-Mobile.apk`）
+## [0.5.2] - 2026-12-31（Android 原生版，当前 `VaultBox-Mobile.apk`）
+
+修复用户反馈「已开启无障碍辅助填充，但在浏览器里点密码框后顶部小条不出现」的问题。
+
+### 修复
+
+- **无障碍辅助填充在系统自动填充候选弹窗 / 输入法成为活动窗口时不显示**：此前 `VaultAccessibilityService` 通过 `rootInActiveWindow` 获取当前窗口并查找密码框；当点按密码框后系统「自动填充选项」候选弹窗（或输入法窗口）成为活动窗口时，`rootInActiveWindow` 返回的是弹窗而不是浏览器窗口，导致查不到密码框而直接隐藏小条。现在新增 `appRootFor(pkg, windowId)`：通过 `AccessibilityService.windows`（已声明 `flagRetrieveInteractiveWindows`）按包名与窗口 ID 定位浏览器 / 应用自身的 `TYPE_APPLICATION` 窗口（优先事件来源窗口、聚焦 / 活动窗口，其次面积最大），再在该窗口内查找密码框、地址栏与账号填充目标；`fillFromOverlay` 同样改用该窗口根节点。
+- **事件来源为空或只有内容变化事件时不触发**：新增 `checkFocusedPassword(pkg, windowId)`，通过 `findFocus(FOCUS_INPUT)`（回退扫描 `isFocused` 的可编辑节点）确认当前焦点是否为密码框；在 `TYPE_VIEW_FOCUSED` / `TYPE_VIEW_CLICKED` 的 `event.source` 为空时也会回查焦点。
+- 无障碍服务事件类型新增 `typeWindowContentChanged`：当浏览器只上报内容变化（部分浏览器 / 新系统在 Web 密码框获得焦点时如此）时，做 180ms 防抖后检查当前焦点是否为密码框并显示小条。
+- 忽略系统包 `android`（自动填充候选弹窗）与 `com.android.systemui` 的无障碍事件，避免系统弹窗的窗口事件把刚显示的小条隐藏。
+
+### 变更
+
+- 版本号：`versionName 0.5.1` / `versionCode 7` → **`0.5.2` / `versionCode 8`**；包名 `com.vaultbox.mobile`、`minSdk 24`、`targetSdk 35` 不变，沿用同一签名密钥（证书 SHA-256 `b2afbc7255dadd3dcf97be2673bb0e3489d39236c49433379a22e4ae71dcffe5`），0.4.0 / 0.4.1 / 0.5.0 / 0.5.1 均可直接覆盖升级。
+- 包含 0.5.1 的全部内容（设置页「网页登录没反应？先看这里」兼容性说明、地址栏文本解析改进）与 0.5.0 的登录自动保存 / 更新、通知权限修复。
+
+### 关于「给手机浏览器装插件」
+
+- Android 上的 Chrome、Edge、夸克、UC、手机自带浏览器等 **不支持安装任意浏览器扩展**（Chrome / Edge Android 无扩展机制，夸克 / UC 也不支持标准 WebExtension）；且桌面版 `browser-extension/` 依赖 Windows 本机消息宿主（`nativeMessaging`）与 `VaultBox.exe` 的命名管道，Android 浏览器没有 `nativeMessaging`，无法直接复用。Firefox Android / Kiwi 等少数支持扩展的浏览器只覆盖极少数用户，且需要另做本地通信与扩展分发（AMO 签名 / 自定义集合），不能解决主流浏览器的需求。因此手机端仍采用「标准自动填充服务（https / App）+ 无障碍辅助填充（http 页面与不接入系统自动填充的浏览器）」的方案。
+
+### 验证
+
+- 在 `android-native/` 使用 Gradle 8.11.1（JDK 17、Android SDK 35、`assembleRelease --offline`）构建并签名成功。
+- `apksigner verify --print-certs`：签名校验通过，证书 SHA-256 与 0.4.0 一致（`b2afbc7255dadd3dcf97be2673bb0e3489d39236c49433379a22e4ae71dcffe5`）；APK 10,041,163 字节，SHA-256 `9E8FC93CBC9203D585D76F6A28E248F8E0B93A9A7F4CE9397A772A234822C2DC`。
+- `aapt dump badging`：`package com.vaultbox.mobile`、`versionCode 8`、`versionName 0.5.2`、`minSdk 24`、`targetSdk 35`。
+- MuMu 模拟器 Android 12 实测：
+  1. 开启 VaultBox 辅助填充（无障碍）后，在 WebView 测试页（`http://localhost:18434/login`）点按密码框：系统「自动填充选项」弹窗成为活动窗口（`dumpsys accessibility` 显示 Active Window 为 `自动填充选项`）的情况下，VaultBox 顶部小条仍然出现（`TYPE_ACCESSIBILITY_OVERLAY` 窗口，`dumpsys accessibility` 可见）；修复前同一场景小条不出现。
+  2. 在原生测试 App（`com.example.vbxtestapp`）点按密码框，小条出现（同时系统候选弹窗也在）；点小条里的账号后用户名与密码成功写入输入框（`alice@example.comNewPass-456` + 密码圆点）。
+  3. 0.5.1 → 0.5.2 覆盖安装成功；设置页「网页登录没反应？先看这里」兼容性区块正常显示。
+- 未在实体手机上复测（本机无实体 Android 手机）；Chrome / 夸克 / UC 等浏览器上的辅助填充节点写入依赖各浏览器对 `ACTION_SET_TEXT` 的支持，WebView 测试页的虚拟输入框不支持 `ACTION_SET_TEXT`（属于 WebView 自身限制，Chrome 等浏览器通常支持）。
+
+### 已知限制
+
+- `http://`（非安全上下文）页面在 Chrome / Edge 等浏览器中不会触发系统自动填充与保存提示；只能通过无障碍辅助填充手动填入已保存的用户名和密码，改密后需手动更新 VaultBox。
+- 无障碍辅助填充依赖浏览器暴露的地址栏与密码框节点；若浏览器不暴露地址栏文本、密码框节点或不允许 `ACTION_SET_TEXT` 写入，可能仍无法填充。
+- 尚未在实体手机上验证。
+
+### 升级说明
+
+- 0.5.1 / 0.5.0 / 0.4.x 用户直接覆盖安装 `VaultBox-Mobile.apk`（0.5.2，versionCode 8）即可，数据与设置不变。
+- 升级后如辅助填充服务在系统设置中被关闭，请到「设置 → 自动填充 → 可选：辅助填充（无障碍）」重新开启，然后在浏览器登录页点密码框，顶部会出现 VaultBox 小条。
+- Windows 桌面版 `VaultBox.exe` 仍为 0.1.0（SHA-256 `2741B63B605B1A4CA0B1AB5CACEB33E7030306CC7217DCFFF36610144654A807`），本次无需重新下载。
+
+---
+
+## [0.5.1] - 2026-12-31（Android 原生版）
 
 Android 原生版使用独立版本号。本版本针对用户反馈「手机浏览器访问网站登录时既不自动填充，也不弹出保存提示」补充兼容性说明并改进无障碍辅助填充适配；核心原因与处理方式如下：
 
