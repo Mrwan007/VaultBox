@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/autofill_text"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#1b1914"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:padding="12dp"
+    android:textColor="#f5efe0"
+    android:textSize="15sp" />

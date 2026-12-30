@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VaultBox</string>
+    <string name="accessibility_service_description">可选的 VaultBox 辅助填充：在浏览器聚焦登录密码框时显示本机 VaultBox 填充小条，点按即可填入已保存的账号。所有数据仅在本机处理，不联网、不上传屏幕内容。</string>
+</resources>
