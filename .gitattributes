@@ -1,0 +1,8 @@
+* text=auto
+docs/** linguist-documentation
+previews/** linguist-documentation
+*.png binary
+*.ico binary
+*.icns binary
+*.apk binary
+*.exe binary

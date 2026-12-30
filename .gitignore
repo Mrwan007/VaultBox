@@ -1,0 +1,27 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+*.local
+.DS_Store
+Thumbs.db
+
+# Prebuilt binaries are attached to GitHub Releases, not committed to git.
+# Android signing keys (*.keystore / *.jks) and local dev notes (AGENTS.md)
+# stay private and are excluded from the public source repository.
+/VaultBox.exe
+/VaultBox-Mobile.apk
+*.keystore
+*.jks
+/AGENTS.md
+/账号密码保险箱-需求文档-*.md
+
+# Local Android / Gradle build outputs and machine-specific config
+android-native/.gradle/
+android-native/.kotlin/
+android-native/app/build/
+android-native/build/
+android-native/.idea/
+local.properties
+*.iml
+/android/assets/index.html

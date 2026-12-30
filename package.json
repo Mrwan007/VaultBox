@@ -1,0 +1,51 @@
+{
+  "name": "vaultbox",
+  "private": true,
+  "version": "0.1.0",
+  "description": "VaultBox - 纯本地离线单机账号密码保险箱",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:android": "tsc --noEmit && vite build --config vite.android.config.ts",
+    "android:apk": "powershell -NoProfile -ExecutionPolicy Bypass -File android/build-apk.ps1",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "app:dev": "tauri dev",
+    "app:build": "tauri build --no-bundle",
+    "app:start": "node server/index.mjs",
+    "start": "node server/index.mjs",
+    "server": "node server/index.mjs --no-open",
+    "test:server": "node --test server/selftest.mjs",
+    "test": "node --test server/selftest.mjs",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml"
+  },
+  "dependencies": {
+    "@noble/ciphers": "^2.5.0",
+    "@noble/hashes": "^2.5.1",
+    "@tauri-apps/api": "^2.0.0",
+    "hash-wasm": "^4.13.0",
+    "lucide-react": "^0.468.0",
+    "pinyin-pro": "^3.26.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Mrwan007/VaultBox.git"
+  },
+  "homepage": "https://github.com/Mrwan007/VaultBox#readme",
+  "bugs": {
+    "url": "https://github.com/Mrwan007/VaultBox/issues"
+  }
+}

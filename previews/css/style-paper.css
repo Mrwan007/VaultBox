@@ -1,0 +1,508 @@
+/* ==========================================================================
+   Style B · 晨雾纸白 (Paper & Vermilion)
+   Warm paper, ink typography, one vermilion seal accent, flat hairline lists
+   ========================================================================== */
+
+html[data-style="paper"] {
+  --bg: #f4f0e8;
+  --app-bg: #f4f0e8;
+  --app-glow: radial-gradient(900px 480px at 70% -20%, rgba(255, 253, 247, 0.9), transparent 70%),
+    radial-gradient(700px 500px at 0% 120%, rgba(226, 216, 198, 0.6), transparent 65%);
+  --panel: #fbf8f2;
+  --panel-2: #f0ebe1;
+  --panel-3: #e9e2d5;
+  --input-bg: #fdfbf7;
+  --input-line: rgba(36, 30, 20, 0.16);
+  --input-r: 7px;
+  --input-h: 38px;
+  --line: rgba(36, 30, 20, 0.1);
+  --line-strong: rgba(36, 30, 20, 0.26);
+  --text: #221f1a;
+  --text-2: #4f483c;
+  --muted: #7d7466;
+  --faint: #a79d8d;
+  --accent: #c8401f;
+  --accent-2: #a8331a;
+  --accent-strong: #b53a1c;
+  --accent-soft: rgba(200, 64, 31, 0.08);
+  --accent-ink: #fff8ef;
+  --danger: #b8361f;
+  --danger-soft: rgba(184, 54, 31, 0.08);
+  --warn: #9c6712;
+  --warn-soft: rgba(156, 103, 18, 0.09);
+  --ok: #3e7550;
+  --ok-soft: rgba(62, 117, 80, 0.1);
+  --star: #c8401f;
+
+  --sidebar-w: 240px;
+  --side-bg: #efe9de;
+  --side-line: rgba(36, 30, 20, 0.12);
+  --side-text: #5c5447;
+  --side-muted: #92887a;
+  --side-hover: rgba(34, 31, 26, 0.045);
+  --side-hover-text: #221f1a;
+  --side-active-bg: transparent;
+  --side-active-text: #1f1c17;
+  --side-active-count-bg: transparent;
+  --side-count-bg: transparent;
+  --side-brand: #221f1a;
+  --side-pad: 26px 16px 16px;
+  --brand-pad: 0 8px 24px;
+  --section-gap: 24px;
+  --label-size: 10px;
+  --label-ls: 0.2em;
+  --label-o: 0.85;
+  --nav-h: 34px;
+  --nav-gap: 1px;
+  --nav-r: 5px;
+  --nav-marker-w: 2px;
+  --nav-marker-h: 14px;
+  --nav-marker: #c8401f;
+  --side-pill-bg: transparent;
+  --side-pill-hover: rgba(34, 31, 26, 0.04);
+  --side-pill-r: 8px;
+  --side-pill-title: #2a261f;
+  --side-line-strong: rgba(36, 30, 20, 0.26);
+
+  --topbar-pad: 24px 36px 14px;
+  --content-pad: 10px 36px 34px;
+  --search-bg: transparent;
+  --search-h: 40px;
+  --search-r: 0px;
+  --save-line: transparent;
+  --save-bg: transparent;
+  --sort-bg: transparent;
+  --sort-h: 36px;
+  --pill-r: 4px;
+
+  --btn-h: 38px;
+  --btn-r: 7px;
+  --btn-sm-r: 6px;
+  --btn-lg-r: 7px;
+  --btn-line: rgba(36, 30, 20, 0.2);
+  --btn-hover: rgba(34, 31, 26, 0.055);
+  --btn-line-hover: #221f1a;
+  --primary-bg: #221f1a;
+  --primary-bg-hover: #c8401f;
+  --primary-text: #f9f4ea;
+  --primary-border: #221f1a;
+  --primary-border-hover: #c8401f;
+  --primary-shadow: none;
+  --primary-w: 620;
+  --primary-ls: 0.02em;
+
+  --display-font: var(--serif);
+  --h2-size: 30px;
+  --h2-ls: 0;
+  --count-bg: transparent;
+  --count-line: transparent;
+  --count-r: 0px;
+  --head-mb: 18px;
+
+  --list-gap: 0px;
+  --item-bg: transparent;
+  --item-hover: rgba(34, 31, 26, 0.035);
+  --item-line: rgba(36, 30, 20, 0.1);
+  --item-hover-line: rgba(36, 30, 20, 0.26);
+  --item-radius: 0px;
+  --item-hover-shadow: none;
+  --row-pad: 14px 10px 14px 6px;
+  --title-w: 640;
+  --title-size: 15px;
+  --av-size: 38px;
+  --av-r: 9px;
+  --av-bg: color-mix(in srgb, var(--c) 11%, transparent);
+  --av-line: color-mix(in srgb, var(--c) 26%, transparent);
+  --av-font: 17px;
+  --chip-r: 4px;
+  --chip-bg: transparent;
+  --chip-line: rgba(36, 30, 20, 0.2);
+  --icon-btn-r: 6px;
+  --icon-hover: rgba(34, 31, 26, 0.07);
+
+  --overlay-bg: rgba(38, 31, 20, 0.34);
+  --overlay-blur: blur(4px);
+  --modal-bg: #fbf8f2;
+  --modal-line: rgba(36, 30, 20, 0.16);
+  --modal-line-soft: rgba(36, 30, 20, 0.09);
+  --modal-r: 12px;
+  --modal-head-pad: 22px 26px 16px;
+  --modal-body-pad: 22px 26px;
+  --modal-title-size: 21px;
+  --modal-title-font: var(--serif);
+  --modal-foot-bg: transparent;
+  --label-color: #7d7466;
+  --label-ls2: 0.08em;
+  --cf-bg: rgba(34, 31, 26, 0.025);
+  --cf-r: 8px;
+  --settings-nav-bg: rgba(34, 31, 26, 0.025);
+  --set-r: 10px;
+  --set-bg: #f6f1e7;
+  --set-inner-bg: #f0eadd;
+  --set-inner-r: 8px;
+  --num-size: 34px;
+  --stat-bg: #fbf8f2;
+  --stat-r: 10px;
+}
+
+html[data-style="paper"] .brand-mark {
+  width: 34px;
+  height: 34px;
+}
+html[data-style="paper"] .brand-name {
+  font-size: 19px;
+  letter-spacing: 0.01em;
+}
+html[data-style="paper"] .brand-vault {
+  color: #8d8374;
+}
+html[data-style="paper"] .nav-item.active {
+  font-weight: 700;
+}
+html[data-style="paper"] .nav-count {
+  font-size: 11px;
+  padding: 1px 4px;
+}
+html[data-style="paper"] .nav-count.warn {
+  background: transparent;
+  color: #c8401f;
+  font-weight: 700;
+}
+html[data-style="paper"] .backup-pill .ico {
+  background: transparent;
+  border: 1px solid rgba(62, 117, 80, 0.3);
+  border-radius: 50%;
+  width: 27px;
+  height: 27px;
+}
+html[data-style="paper"] .side-actions .btn {
+  background: transparent;
+  border-color: rgba(36, 30, 20, 0.2);
+  color: #2a261f;
+  height: 34px;
+  font-size: 12px;
+}
+html[data-style="paper"] .side-actions .btn:hover {
+  background: #221f1a;
+  border-color: #221f1a;
+  color: #f7f2e8;
+}
+
+html[data-style="paper"] .search svg {
+  left: 2px;
+  color: #4f483c;
+}
+html[data-style="paper"] .search input {
+  border: 0;
+  border-bottom: 1px solid rgba(36, 30, 20, 0.24);
+  border-radius: 0;
+  padding-left: 28px;
+  padding-right: 8px;
+  background: transparent;
+  font-size: 13.5px;
+}
+html[data-style="paper"] .search input:focus {
+  border-bottom-color: #221f1a;
+  box-shadow: 0 1px 0 0 #221f1a;
+}
+html[data-style="paper"] .save-state {
+  color: #7d7466;
+  font-size: 11.5px;
+  padding: 0 6px;
+}
+html[data-style="paper"] .save-state svg {
+  color: #3e7550;
+}
+html[data-style="paper"] .sort {
+  border-color: transparent;
+  color: #5c5447;
+  font-size: 12px;
+}
+html[data-style="paper"] .sort:hover {
+  color: #b53a1c;
+}
+html[data-style="paper"] .btn.primary {
+  padding: 0 17px;
+  height: 38px;
+}
+html[data-style="paper"] .btn.primary svg {
+  width: 14px;
+  height: 14px;
+}
+
+html[data-style="paper"] .list-head .count {
+  color: #8d8374;
+  font-weight: 500;
+  font-size: 12.5px;
+  padding: 0 0 3px 2px;
+}
+html[data-style="paper"] .sub {
+  color: #7d7466;
+  margin-top: 7px;
+  font-size: 12.5px;
+}
+html[data-style="paper"] .item-list {
+  border-top: 1px solid rgba(36, 30, 20, 0.14);
+}
+html[data-style="paper"] .item-row {
+  padding-left: 6px;
+  padding-right: 10px;
+}
+html[data-style="paper"] .item-title {
+  font-weight: 640;
+}
+html[data-style="paper"] .item-sub {
+  color: #83796a;
+  margin-top: 3px;
+}
+html[data-style="paper"] .chip {
+  border: 0;
+  background: transparent;
+  padding: 0 2px;
+  height: auto;
+  font-size: 11.5px;
+  font-weight: 550;
+}
+html[data-style="paper"] .chip.warn,
+html[data-style="paper"] .chip.danger {
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+}
+html[data-style="paper"] .chip.warn::before,
+html[data-style="paper"] .chip.danger::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 4px;
+}
+html[data-style="paper"] .chip.tag {
+  color: #8a8072 !important;
+  font-weight: 500;
+}
+html[data-style="paper"] .chip.cat {
+  color: #5c5447 !important;
+  border: 1px solid rgba(36, 30, 20, 0.22);
+  border-radius: 3px;
+  height: 20px;
+  padding: 0 6px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+html[data-style="paper"] .item-actions .icon-btn.star-on {
+  color: #c8401f;
+}
+html[data-style="paper"] .icon-btn:hover {
+  color: #221f1a;
+  background: rgba(34, 31, 26, 0.07);
+}
+html[data-style="paper"] .list-foot {
+  color: #948a7b;
+  margin-top: 16px;
+}
+
+/* Auth — cover page with seal */
+html[data-style="paper"] {
+  --auth-bg: #f4f0e8;
+  --auth-decor: radial-gradient(rgba(36, 30, 20, 0.055) 1px, transparent 1.4px) 0 0 / 24px 24px,
+    radial-gradient(820px 480px at 78% -12%, rgba(255, 253, 248, 0.95), transparent 70%),
+    radial-gradient(640px 480px at 8% 112%, rgba(228, 217, 198, 0.75), transparent 66%);
+  --auth-w: 432px;
+  --auth-pad: 34px 8px 20px;
+  --auth-card-bg: transparent;
+  --auth-card-line: transparent;
+  --auth-r: 0px;
+  --auth-shadow: none;
+  --auth-mark: 46px;
+  --auth-word-size: 22px;
+  --auth-word-ls: 0.02em;
+  --auth-word: #221f1a;
+  --auth-tag-ls: 0.08em;
+  --auth-title-size: 34px;
+  --auth-title-ls: 0;
+  --auth-input-h: 46px;
+  --auth-input-bg: transparent;
+  --auth-link: #b53a1c;
+  --auth-foot-line: rgba(36, 30, 20, 0.14);
+  --mode-line: rgba(36, 30, 20, 0.18);
+  --mode-r: 4px;
+  --mode-active-bg: #221f1a;
+  --mode-active-line: #221f1a;
+  --mode-active-text: #f9f4ea;
+}
+html[data-style="paper"] .auth-card::before {
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: #221f1a;
+  border: 0;
+  border-radius: 0;
+}
+html[data-style="paper"] .auth-brand {
+  align-items: flex-start;
+  text-align: left;
+  gap: 14px;
+  margin-bottom: 34px;
+}
+html[data-style="paper"] .auth-word {
+  text-transform: none;
+  line-height: 1;
+  margin-top: 2px;
+}
+html[data-style="paper"] .auth-tagline {
+  font-size: 11.5px;
+  color: #7d7466;
+}
+html[data-style="paper"] .auth-tagline svg {
+  color: #b53a1c;
+}
+html[data-style="paper"] .auth-title {
+  line-height: 1.22;
+  margin-bottom: 14px;
+  letter-spacing: -0.005em;
+}
+html[data-style="paper"] .auth-sub {
+  font-size: 13px;
+  line-height: 1.85;
+  color: #6e6557;
+  margin-bottom: 24px;
+  max-width: 380px;
+}
+html[data-style="paper"] .auth .mode-switch {
+  margin-bottom: 6px;
+}
+html[data-style="paper"] .mode-pill {
+  border-radius: 4px;
+  height: 30px;
+  padding: 0 13px;
+  font-size: 12px;
+}
+html[data-style="paper"] .auth-form {
+  gap: 16px;
+}
+html[data-style="paper"] .auth .input {
+  border: 0;
+  border-bottom: 1px solid rgba(36, 30, 20, 0.28);
+  border-radius: 0;
+  background: transparent;
+  padding: 0 2px;
+  font-size: 15px;
+}
+html[data-style="paper"] .auth .input:focus {
+  border-bottom-color: #c8401f;
+  box-shadow: 0 1px 0 0 #c8401f;
+}
+html[data-style="paper"] .auth .btn.primary {
+  background: #c8401f;
+  border-color: #c8401f;
+  color: #fff8ef;
+  font-size: 14.5px;
+  letter-spacing: 0.06em;
+  height: 48px;
+  margin-top: 4px;
+}
+html[data-style="paper"] .auth .btn.primary:hover {
+  background: #a8331a;
+  border-color: #a8331a;
+}
+html[data-style="paper"] .auth-foot {
+  align-items: flex-start;
+  margin-top: 28px;
+  padding-top: 18px;
+  gap: 10px;
+}
+html[data-style="paper"] .auth-link {
+  font-weight: 550;
+}
+html[data-style="paper"] .auth-link.muted {
+  color: #7d7466;
+}
+html[data-style="paper"] .auth-path {
+  text-align: left;
+  color: #9a9081;
+  margin-top: 2px;
+}
+
+/* Modals & settings */
+html[data-style="paper"] .overlay {
+  backdrop-filter: blur(4px);
+}
+html[data-style="paper"] .modal-close:hover {
+  background: rgba(34, 31, 26, 0.07);
+}
+html[data-style="paper"] .field > label {
+  color: #6e6557;
+}
+html[data-style="paper"] .input {
+  background: #fffdf9;
+}
+html[data-style="paper"] .input:focus {
+  border-color: rgba(200, 64, 31, 0.7);
+  box-shadow: 0 0 0 3px rgba(200, 64, 31, 0.08);
+}
+html[data-style="paper"] .strength-bars span {
+  background: rgba(36, 30, 20, 0.12);
+}
+html[data-style="paper"] .strength-bars span.on {
+  background: #3e7550;
+}
+html[data-style="paper"] .section-title {
+  color: #857b6c;
+}
+html[data-style="paper"] .tags-editor {
+  background: #fffdf9;
+}
+html[data-style="paper"] .modal-foot {
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+html[data-style="paper"] .btn.danger {
+  border-color: rgba(184, 54, 31, 0.35);
+}
+html[data-style="paper"] .settings-nav button.active {
+  background: rgba(34, 31, 26, 0.07);
+  color: #221f1a;
+}
+html[data-style="paper"] .settings-content h3 svg {
+  color: #c8401f;
+}
+html[data-style="paper"] .set-card h4 {
+  color: #4f483c;
+}
+html[data-style="paper"] .backup-target .ico {
+  background: #f6f1e7;
+  color: #b53a1c;
+  border: 1px solid rgba(36, 30, 20, 0.12);
+}
+html[data-style="paper"] .set-row .value {
+  background: #fffdf9;
+}
+html[data-style="paper"] .toggle {
+  background: #221f1a;
+}
+html[data-style="paper"] .backup-table th {
+  color: #857b6c;
+}
+html[data-style="paper"] .backup-table .acts {
+  color: #b53a1c;
+}
+html[data-style="paper"] .stat-card .hint {
+  color: #857b6c;
+}
+html[data-style="paper"] .stat-card.ok .num {
+  color: #3e7550;
+}
+html[data-style="paper"] .h2-ico svg {
+  width: 24px;
+  height: 24px;
+  color: #c8401f;
+}
+html[data-style="paper"] .audit-head .tag {
+  background: transparent;
+  color: #9c6712;
+  border: 1px solid rgba(156, 103, 18, 0.3);
+  border-radius: 3px;
+  letter-spacing: 0.04em;
+}
