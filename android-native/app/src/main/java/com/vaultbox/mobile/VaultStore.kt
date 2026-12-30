@@ -50,6 +50,19 @@ data class AutoChangeResult(
     val updatedAt: String = "",
     val historyCount: Int = 0,
 )
+data class AutoLoginSaveResult(
+    val ok: Boolean,
+    val changed: Boolean = false,
+    val created: Boolean = false,
+    val code: String = "",
+    val message: String = "",
+    val itemId: String = "",
+    val title: String = "",
+    val categoryName: String = "",
+    val changeId: String = "",
+    val updatedAt: String = "",
+    val historyCount: Int = 0,
+)
 data class AutoUndoResult(
     val ok: Boolean,
     val code: String = "",
@@ -174,6 +187,7 @@ class VaultStore(context: Context) {
     private fun cacheAutofillEnabled(d: JSONObject) {
         val enabled = d.settings().bool("autofillEnabled", true)
         val appEnabled = d.settings().bool("appAutofillEnabled", true)
+        val loginSave = d.settings().bool("loginSaveEnabled", true)
         val bound = HashSet<String>()
         for (it in d.items()) {
             if (!isActiveItem(it)) continue
@@ -182,8 +196,18 @@ class VaultStore(context: Context) {
         val editor = prefs.edit()
         if (prefs.getBoolean("autofillEnabled", true) != enabled) editor.putBoolean("autofillEnabled", enabled)
         if (prefs.getBoolean("appAutofillEnabled", true) != appEnabled) editor.putBoolean("appAutofillEnabled", appEnabled)
+        if (prefs.getBoolean("loginSaveEnabled", true) != loginSave) editor.putBoolean("loginSaveEnabled", loginSave)
         if (prefs.getStringSet("autofillBoundApps", emptySet()) != bound) editor.putStringSet("autofillBoundApps", bound)
         editor.apply()
+    }
+
+    /** Whether login-success auto-save is enabled (cached while locked; default true). */
+    fun loginSaveEnabledCached(): Boolean {
+        return if (phase == Phase.VAULT) {
+            data.settings().bool("loginSaveEnabled", true)
+        } else {
+            prefs.getBoolean("loginSaveEnabled", true)
+        }
     }
 
     fun hasVault(): Boolean = vaultFile.exists() && vaultFile.length() > 0
@@ -377,6 +401,7 @@ class VaultStore(context: Context) {
     fun finishSetup() {
         phase = Phase.VAULT
         touch()
+        flushPendingNotice()
     }
 
     // ---------------------------------------------------------------- unlock
@@ -411,6 +436,7 @@ class VaultStore(context: Context) {
             phase = Phase.VAULT
             autofillUnlockHint = false
             touch()
+            flushPendingNotice()
             null
         } catch (e: VaultException) {
             e.message ?: "解锁失败"
@@ -476,6 +502,42 @@ class VaultStore(context: Context) {
         autoNotice = AutoNotice(noticeIds.incrementAndGet(), kind, text, changeId, canUndo)
     }
 
+    /**
+     * When the system notification cannot be posted (Android 13+ permission denied,
+     * notifications disabled, or the notification channel turned off), remember the
+     * notice so it is shown in-app the next time the vault is open/unlocked.
+     */
+    private fun persistPendingNotice(kind: AutoNoticeKind, text: String, changeId: String?) {
+        try {
+            val o = JSONObject().put("kind", kind.name).put("text", text).put("changeId", changeId ?: "")
+            prefs.edit().putString("pending_auto_notice", o.toString()).apply()
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun flushPendingNotice() {
+        val raw = prefs.getString("pending_auto_notice", null) ?: return
+        prefs.edit().remove("pending_auto_notice").apply()
+        try {
+            val o = JSONObject(raw)
+            val kind = when (o.str("kind")) {
+                AutoNoticeKind.WARN.name -> AutoNoticeKind.WARN
+                AutoNoticeKind.ERR.name -> AutoNoticeKind.ERR
+                else -> AutoNoticeKind.OK
+            }
+            val changeId = o.str("changeId")
+            val canUndo = changeId.isNotEmpty() && undoRecords.containsKey(changeId)
+            autoNotice = AutoNotice(
+                noticeIds.incrementAndGet(),
+                kind,
+                o.str("text"),
+                if (canUndo) changeId else null,
+                canUndo,
+            )
+        } catch (_: Exception) {
+        }
+    }
+
     fun dismissAutoNotice(id: Long) {
         if (autoNotice?.id == id) autoNotice = null
     }
@@ -530,6 +592,7 @@ class VaultStore(context: Context) {
             val msg = "VaultBox 已锁定，新密码没有保存到保险库"
             setAutoNotice(AutoNoticeKind.WARN, msg)
             showImmediateToast(msg)
+            persistPendingNotice(AutoNoticeKind.WARN, msg, null)
             return@runOnMainSync AutoChangeResult(false, code = "locked", message = msg)
         }
         val isWeb = domain.isNotBlank() || url.isNotBlank()
@@ -567,10 +630,102 @@ class VaultStore(context: Context) {
                 val safeTitle = outcome.title.ifEmpty { "账号" }
                 val msg = "VaultBox 已把「$safeTitle」的密码更新为新密码，旧密码已存入密码历史"
                 setAutoNotice(AutoNoticeKind.OK, msg, changeId, true)
-                AutofillNotifier.showChangeNotification(appContext, changeId, safeTitle)
+                val posted = AutofillNotifier.showChangeNotification(appContext, changeId, safeTitle)
+                if (!posted) persistPendingNotice(AutoNoticeKind.OK, msg, changeId)
                 AutoChangeResult(
                     ok = true, changed = true, itemId = outcome.itemId, title = outcome.title,
                     changeId = changeId, updatedAt = outcome.updatedAt, historyCount = outcome.historyCount,
+                )
+            }
+        }
+    }
+
+    /**
+     * Apply a login-successful credential save detected by the Android autofill SaveInfo flow.
+     * Mirrors the desktop bridge's save_login operation: update an existing item's password
+     * (old password pushed to history) or create a new auto-categorized item.
+     */
+    fun tryAutoLoginSave(
+        domain: String,
+        url: String,
+        packageName: String,
+        title: String,
+        username: String,
+        password: String,
+    ): AutoLoginSaveResult = runOnMainSync {
+        if (phase != Phase.VAULT) {
+            val msg = "VaultBox 已锁定，登录信息没有保存到保险库"
+            setAutoNotice(AutoNoticeKind.WARN, msg)
+            showImmediateToast(msg)
+            persistPendingNotice(AutoNoticeKind.WARN, msg, null)
+            return@runOnMainSync AutoLoginSaveResult(false, code = "locked", message = msg)
+        }
+        if (!loginSaveEnabledCached()) {
+            val msg = "登录自动保存已关闭，登录信息未保存"
+            setAutoNotice(AutoNoticeKind.WARN, msg)
+            showImmediateToast(msg)
+            return@runOnMainSync AutoLoginSaveResult(false, code = "disabled", message = msg)
+        }
+        val isWeb = domain.isNotBlank() || url.isNotBlank()
+        val enabled = if (isWeb) autofillEnabledCached() else appAutofillEnabledCached()
+        if (!enabled) {
+            val msg = if (isWeb) "VaultBox 自动填充已关闭，登录信息未保存" else "VaultBox App 自动填充已关闭，登录信息未保存"
+            setAutoNotice(AutoNoticeKind.WARN, msg)
+            showImmediateToast(msg)
+            return@runOnMainSync AutoLoginSaveResult(false, code = "disabled", message = msg)
+        }
+        val next = deepCopy(data)
+        val outcome = try {
+            applyLoginSave(next, domain, url, username, password, title, nowIso(), packageName)
+        } catch (e: AutofillOpException) {
+            setAutoNotice(AutoNoticeKind.WARN, e.message ?: "无法保存登录信息")
+            showImmediateToast(e.message ?: "无法保存登录信息")
+            return@runOnMainSync AutoLoginSaveResult(false, code = e.code, message = e.message ?: "")
+        } catch (e: Exception) {
+            val msg = "无法保存登录信息：${e.message ?: "未知错误"}"
+            setAutoNotice(AutoNoticeKind.ERR, msg)
+            return@runOnMainSync AutoLoginSaveResult(false, code = "error", message = msg)
+        }
+        when (outcome) {
+            is LoginSaveOutcome.Unchanged -> {
+                applyNextData(next, immediateSave = true)
+                AutoLoginSaveResult(ok = true, changed = false, itemId = outcome.itemId, title = outcome.title)
+            }
+            is LoginSaveOutcome.Updated -> {
+                applyNextData(next, immediateSave = true)
+                val changeId = "chg-${undoCounter.incrementAndGet()}-${System.currentTimeMillis().toString(36)}"
+                undoRecords[changeId] = PendingUndo(changeId, outcome.itemId, outcome.title, outcome.prevItem, outcome.newPassword)
+                while (undoRecords.size > MAX_UNDO_RECORDS) {
+                    val oldest = undoRecords.keys.firstOrNull() ?: break
+                    undoRecords.remove(oldest)
+                }
+                val safeTitle = outcome.title.ifEmpty { "账号" }
+                val msg = "VaultBox 已更新「$safeTitle」的登录密码，旧密码已存入密码历史"
+                setAutoNotice(AutoNoticeKind.OK, msg, changeId, true)
+                val posted = AutofillNotifier.showLoginUpdatedNotification(appContext, changeId, safeTitle)
+                if (!posted) persistPendingNotice(AutoNoticeKind.OK, msg, changeId)
+                AutoLoginSaveResult(
+                    ok = true, changed = true, created = false, itemId = outcome.itemId, title = outcome.title,
+                    changeId = changeId, updatedAt = outcome.updatedAt, historyCount = outcome.historyCount,
+                )
+            }
+            is LoginSaveOutcome.Created -> {
+                applyNextData(next, immediateSave = true)
+                val changeId = "chg-${undoCounter.incrementAndGet()}-${System.currentTimeMillis().toString(36)}"
+                undoRecords[changeId] = PendingUndo(changeId, outcome.itemId, outcome.title, null, password)
+                while (undoRecords.size > MAX_UNDO_RECORDS) {
+                    val oldest = undoRecords.keys.firstOrNull() ?: break
+                    undoRecords.remove(oldest)
+                }
+                val safeTitle = outcome.title.ifEmpty { "新账号" }
+                val cat = outcome.categoryName.ifEmpty { "未分类" }
+                val msg = "已保存新账号「$safeTitle」到「$cat」"
+                setAutoNotice(AutoNoticeKind.OK, msg, changeId, true)
+                val posted = AutofillNotifier.showLoginCreatedNotification(appContext, changeId, safeTitle, outcome.categoryName)
+                if (!posted) persistPendingNotice(AutoNoticeKind.OK, msg, changeId)
+                AutoLoginSaveResult(
+                    ok = true, changed = true, created = true, itemId = outcome.itemId, title = outcome.title,
+                    categoryName = outcome.categoryName, changeId = changeId, updatedAt = outcome.updatedAt,
                 )
             }
         }
@@ -593,10 +748,22 @@ class VaultStore(context: Context) {
         }
         val next = deepCopy(data)
         try {
-            val (title, updatedAt) = applyUndoToData(next, rec.itemId, rec.prevItem, rec.newPassword, nowIso())
+            val title: String
+            val updatedAt: String
+            val msg: String
+            if (rec.prevItem == null) {
+                val r = applyUndoCreatedItem(next, rec.itemId, rec.newPassword, nowIso())
+                title = r.first
+                updatedAt = r.second
+                msg = "已撤销：已删除新建账号${if (title.isNotEmpty()) "「$title」" else ""}"
+            } else {
+                val r = applyUndoToData(next, rec.itemId, rec.prevItem, rec.newPassword, nowIso())
+                title = r.first
+                updatedAt = r.second
+                msg = "已撤销：${if (title.isNotEmpty()) "「$title」的" else "该账号"}密码已恢复为旧密码"
+            }
             applyNextData(next, immediateSave = true)
             undoRecords.remove(changeId)
-            val msg = "已撤销：${if (title.isNotEmpty()) "「$title」的" else "该账号"}密码已恢复为旧密码"
             setAutoNotice(AutoNoticeKind.OK, msg)
             AutofillNotifier.cancelChangeNotification(appContext)
             toast(ToastKind.OK, msg)

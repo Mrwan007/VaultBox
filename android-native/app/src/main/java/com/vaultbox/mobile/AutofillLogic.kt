@@ -31,7 +31,8 @@ data class PendingUndo(
     val changeId: String,
     val itemId: String,
     val title: String,
-    val prevItem: JSONObject,
+    /** Snapshot before the automatic update; null when the save created a new item (undo deletes it). */
+    val prevItem: JSONObject?,
     val newPassword: String,
 )
 
@@ -45,6 +46,26 @@ sealed class ChangeOutcome {
         val historyCount: Int,
         val updatedAt: String,
     ) : ChangeOutcome()
+}
+
+/** Outcome of saving credentials after a successful login (SaveInfo login-form flow). */
+sealed class LoginSaveOutcome {
+    data class Unchanged(val itemId: String, val title: String) : LoginSaveOutcome()
+    data class Updated(
+        val itemId: String,
+        val title: String,
+        val prevItem: JSONObject,
+        val newPassword: String,
+        val historyCount: Int,
+        val updatedAt: String,
+    ) : LoginSaveOutcome()
+    data class Created(
+        val itemId: String,
+        val title: String,
+        val categoryId: String,
+        val categoryName: String,
+        val updatedAt: String,
+    ) : LoginSaveOutcome()
 }
 
 private val AUTOFILL_ISO = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC)
@@ -337,6 +358,202 @@ fun applyPasswordChange(
     return ChangeOutcome.Changed(id, title, prevItem, newPassword, history.length(), ts)
 }
 
+/** Ordered heuristic rules used to auto-categorize a newly saved login (mirrors desktop `LOGIN_CATEGORY_RULES`). */
+private val LOGIN_CATEGORY_RULES: List<Pair<String, List<String>>> = listOf(
+    "cat-email" to listOf(
+        "gmail", "outlook", "hotmail", "yahoo.", "protonmail", "proton.me", "icloud.com",
+        "mail.qq.com", "mail.163.com", "mail.126.com", "126.com", "yeah.net", "zoho",
+        "fastmail", "gmx.", "webmail", "邮箱", "邮件", "e-mail", "exmail",
+    ),
+    "cat-finance" to listOf(
+        "paypal", "alipay", "支付宝", "微信支付", "微信钱包", "bank", "银行", "icbc",
+        "ccb.com", "abchina", "boc.cn", "cmbchina", "bocom", "psbc", "citic", "spdb",
+        "wallet", "钱包", "stripe", "wise.com", "visa", "mastercard", "amex", "证券",
+        "基金", "保险", "理财", "信用卡", "网银", "ebank", "chase", "citi", "hsbc",
+        "wellsfargo", "barclays", "santander", "schwab", "fidelity", "robinhood",
+        "binance", "coinbase", "okx", "payoneer", "银联", "unionpay", "支付",
+    ),
+    "cat-games" to listOf(
+        "steam", "steampowered", "epicgames", "unrealengine", "battle.net", "blizzard",
+        "riotgames", "riot", "leagueoflegends", "genshin", "mihoyo", "hoyoverse",
+        "hoyolab", "xbox", "playstation", "nintendo", "ubisoft", "ea.com", "origin.com",
+        "wegame", "wargaming", "worldofwarcraft", "minecraft", "roblox", "taptap",
+        "4399", "游戏", "game", "网咖", "顺网",
+    ),
+    "cat-work" to listOf(
+        "slack", "teams", "microsoftonline", "office.com", "office365", "atlassian",
+        "jira", "confluence", "dingtalk", "feishu", "larksuite", "lark", "wecom",
+        "workday", "bamboohr", "okta", "企业", "工作", "钉钉", "飞书", "企业微信",
+    ),
+    "cat-dev" to listOf(
+        "github", "gitlab", "bitbucket", "gitee", "aws.amazon", "console.aws", "azure",
+        "cloudflare", "digitalocean", "heroku", "vercel", "netlify", "aliyun",
+        "aliyuncs", "tencentcloud", "huaweicloud", "docker", "npmjs", "pypi",
+        "stackoverflow", "coding.net", "开发者", "服务器", "代码", "云服务", "控制台",
+        "gitee.com",
+    ),
+    "cat-software" to listOf(
+        "microsoft.com", "apple.com", "adobe", "autodesk", "jetbrains", "vmware",
+        "parallels", "microsoft 账户", "microsoft account", "软件", "授权", "激活",
+    ),
+    "cat-social" to listOf(
+        "facebook", "instagram", "twitter", "x.com", "weibo", "zhihu", "douyin",
+        "tiktok", "discord", "telegram", "whatsapp", "reddit", "bilibili", "tieba",
+        "qq.com", "qzone", "douban", "xiaohongshu", "linkedin", "snapchat", "pinterest",
+        "threads.net", "mastodon", "微信", "社交", "论坛", "贴吧", "微博", "抖音",
+    ),
+    "cat-shopping" to listOf(
+        "amazon", "taobao", "tmall", "jd.com", "pinduoduo", "yangkeduo", "shopee", "ebay",
+        "walmart", "aliexpress", "1688", "suning", "vip.com", "dangdang", "meituan",
+        "ele.me", "ctrip", "trip.com", "booking.com", "airbnb", "拼多多", "淘宝", "天猫",
+        "京东", "商城", "购物", "电商", "超市",
+    ),
+)
+
+fun detectLoginCategoryId(text: String): String {
+    val lower = text.lowercase(Locale.ROOT)
+    for ((cat, keywords) in LOGIN_CATEGORY_RULES) {
+        if (keywords.any { lower.contains(it) }) return cat
+    }
+    return "cat-shopping"
+}
+
+/** Pick the detected category when it exists in the vault, else `cat-shopping`, else the first by `order`. */
+private fun pickLoginCategory(data: JSONObject, text: String): JSONObject? {
+    val wanted = detectLoginCategoryId(text)
+    val cats = data.categories()
+    return cats.firstOrNull { it.str("id") == wanted }
+        ?: cats.firstOrNull { it.str("id") == "cat-shopping" }
+        ?: cats.minByOrNull { it.optInt("order", Int.MAX_VALUE) }
+}
+
+private fun loginSaveTitle(raw: String, fallback: String): String {
+    val t = raw.trim().ifEmpty { fallback.trim() }.ifEmpty { "新账号" }.replace(Regex("\\s+"), " ")
+    return if (t.length > 80) t.take(80).trim() else t
+}
+
+/**
+ * Apply a login-successful credential save to decrypted vault data in memory.
+ * Mirrors the desktop `save_login` bridge operation:
+ *  - same site / bound app + same username (case-insensitive): update password + push the old one to history,
+ *    or just bump timestamps when the password is unchanged;
+ *  - different / unknown username: create a new item with auto-detected category and template fields;
+ *  - empty username: pick a password-equal item, or a single matching item, else report ambiguous.
+ */
+fun applyLoginSave(
+    data: JSONObject,
+    domain: String,
+    url: String,
+    username: String,
+    password: String,
+    title: String,
+    now: String,
+    packageName: String = "",
+): LoginSaveOutcome {
+    if (password.isEmpty()) throw AutofillOpException("bad_request", "密码为空")
+    val pageHost = normalizeAutofillHost(domain) ?: normalizeAutofillHost(url)
+    val appPkg = packageName.trim().lowercase(Locale.ROOT)
+    if (pageHost == null && appPkg.isEmpty()) throw AutofillOpException("bad_request", "域名无效")
+    val isWeb = pageHost != null
+    val arr = data.optJSONArray("items") ?: throw AutofillOpException("error", "保险库内容格式无效")
+    val nowMs = parseTimeMillis(now) ?: System.currentTimeMillis()
+    val wantUser = username.trim().lowercase(Locale.ROOT)
+
+    val cands = ArrayList<Int>()
+    for (i in 0 until arr.length()) {
+        val it = arr.optJSONObject(i) ?: continue
+        if (!isActiveItem(it) || isExpiredItem(it, nowMs)) continue
+        val match = if (isWeb) {
+            val savedHost = normalizeAutofillHost(it.str("url")) ?: continue
+            hostMatches(pageHost!!, savedHost) || hostMatches(savedHost, pageHost)
+        } else {
+            appMatchesItem(appPkg, it)
+        }
+        if (match) cands.add(i)
+    }
+    cands.sortWith(
+        compareByDescending<Int> { tsOf(arr.optJSONObject(it)?.str("lastUsedAt") ?: "") }
+            .thenByDescending { tsOf(arr.optJSONObject(it)?.str("updatedAt") ?: "") }
+            .thenBy { (arr.optJSONObject(it)?.str("title") ?: "").lowercase(Locale.ROOT) }
+            .thenBy { it },
+    )
+
+    fun applyTo(existing: JSONObject): LoginSaveOutcome {
+        val id = existing.str("id")
+        val t = existing.str("title").ifEmpty { "未命名" }
+        val currentPassword = existing.str("password")
+        if (currentPassword == password) {
+            val ts = nextTimestamp(existing.str("updatedAt"), now)
+            existing.put("lastUsedAt", ts)
+            existing.put("updatedAt", ts)
+            return LoginSaveOutcome.Unchanged(id, t)
+        }
+        val prevItem = deepCopy(existing)
+        val ts = nextTimestamp(existing.str("updatedAt"), now)
+        val history = pushPasswordHistory(existing.optJSONArray("passwordHistory"), currentPassword, ts)
+        existing.put("password", password)
+        existing.put("passwordUpdatedAt", ts)
+        existing.put("updatedAt", ts)
+        existing.put("lastUsedAt", ts)
+        existing.put("passwordHistory", history)
+        return LoginSaveOutcome.Updated(id, t, prevItem, password, history.length(), ts)
+    }
+
+    var chosenIndex = -1
+    if (wantUser.isNotEmpty()) {
+        chosenIndex = cands.firstOrNull { i ->
+            arr.optJSONObject(i)?.str("username")?.trim()?.lowercase(Locale.ROOT) == wantUser
+        } ?: -1
+    } else {
+        val pwEqual = cands.firstOrNull { arr.optJSONObject(it)?.str("password") == password }
+        chosenIndex = pwEqual ?: if (cands.size == 1) cands[0] else -1
+        if (chosenIndex < 0 && cands.isNotEmpty()) {
+            throw AutofillOpException("ambiguous", "存在多个匹配账号，无法确定要保存到哪个账号，未自动保存")
+        }
+    }
+    if (chosenIndex >= 0) {
+        val existing = arr.optJSONObject(chosenIndex) ?: throw AutofillOpException("error", "保险库内容格式无效")
+        return applyTo(existing)
+    }
+
+    // Create a new item with auto-detected category + template fields.
+    val ts = isoFromMillis(nowMs)
+    val hostLabel = pageHost ?: ""
+    val fallbackTitle = if (isWeb) hostLabel else (if (title.isNotBlank()) title else appPkg)
+    val finalTitle = loginSaveTitle(title, fallbackTitle)
+    val categoryText = listOf(hostLabel, finalTitle, appPkg, username).joinToString(" ").lowercase(Locale.ROOT)
+    val cat = pickLoginCategory(data, categoryText)
+    val catId = cat?.str("id") ?: ""
+    val catName = cat?.str("name") ?: ""
+    val tpl = cat?.let { templateOf(data, it.str("templateId")) }
+    val savedUrl = if (isWeb) "https://$hostLabel/" else url.trim()
+    val packages = JSONArray()
+    if (!isWeb && appPkg.isNotEmpty()) packages.put(appPkg)
+    val item = JSONObject()
+        .put("id", uid("item"))
+        .put("title", finalTitle)
+        .put("username", username.trim())
+        .put("password", password)
+        .put("url", savedUrl)
+        .put("notes", "")
+        .put("categoryId", catId)
+        .put("tags", JSONArray())
+        .put("favorite", false)
+        .put("customFields", fieldsFromTemplate(tpl))
+        .put("createdAt", ts)
+        .put("updatedAt", ts)
+        .put("passwordUpdatedAt", ts)
+        .put("lastUsedAt", ts)
+        .put("deletedAt", JSONObject.NULL)
+        .put("expireAt", JSONObject.NULL)
+        .put("passwordHistory", JSONArray())
+        .put("autofillPackages", packages)
+        .put("desktopProcesses", JSONArray())
+    arr.put(item)
+    data.put("items", arr)
+    return LoginSaveOutcome.Created(item.str("id"), finalTitle, catId, catName, ts)
+}
+
 /** Restore the item captured before an automatic password update. */
 fun applyUndoToData(
     data: JSONObject,
@@ -367,4 +584,38 @@ fun applyUndoToData(
     restored.put("updatedAt", ts)
     arr.put(pos, restored)
     return Pair(restored.str("title"), ts)
+}
+
+/** Undo of a login-save that created a new item: remove it if it still exists unchanged. */
+fun applyUndoCreatedItem(
+    data: JSONObject,
+    itemId: String,
+    expectedPassword: String,
+    now: String,
+): Pair<String, String> {
+    val arr = data.optJSONArray("items") ?: throw AutofillOpException("error", "保险库内容格式无效")
+    var pos = -1
+    var current: JSONObject? = null
+    for (i in 0 until arr.length()) {
+        val o = arr.optJSONObject(i) ?: continue
+        if (isActiveItem(o) && o.str("id") == itemId) {
+            pos = i
+            current = o
+            break
+        }
+    }
+    if (pos < 0 || current == null) {
+        throw AutofillOpException("conflict", "账号已不存在或已被删除，无法撤销这次保存")
+    }
+    if (expectedPassword.isNotEmpty() && current.str("password") != expectedPassword) {
+        throw AutofillOpException("conflict", "该账号之后又被修改过，无法撤销这次保存")
+    }
+    val ts = nextTimestamp(current.str("updatedAt"), now)
+    val out = JSONArray()
+    for (i in 0 until arr.length()) {
+        if (i == pos) continue
+        arr.opt(i)?.let { out.put(it) }
+    }
+    data.put("items", out)
+    return Pair(current.str("title"), ts)
 }

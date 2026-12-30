@@ -434,14 +434,15 @@ private fun AutofillTabContent(store: VaultStore, data: JSONObject) {
     val s = data.settings()
     val enabled = s.bool("autofillEnabled", true)
     val appEnabled = s.bool("appAutofillEnabled", true)
+    val loginSave = s.bool("loginSaveEnabled", true)
     val lifecycleOwner = LocalLifecycleOwner.current
     var statusTick by remember { mutableStateOf(0) }
-    var notifAllowed by remember { mutableStateOf(AutofillNotifier.notificationsAllowed(ctx)) }
+    var notifStatus by remember { mutableStateOf(AutofillNotifier.notificationStatus(ctx)) }
     androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
         val obs = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 statusTick++
-                notifAllowed = AutofillNotifier.notificationsAllowed(ctx)
+                notifStatus = AutofillNotifier.notificationStatus(ctx)
             }
         }
         lifecycleOwner.lifecycle.addObserver(obs)
@@ -451,8 +452,8 @@ private fun AutofillTabContent(store: VaultStore, data: JSONObject) {
     val a11yOn = remember(statusTick) { isAccessibilityServiceEnabled(ctx) }
 
     val notifPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        notifAllowed = granted && AutofillNotifier.notificationsAllowed(ctx)
-        if (granted) store.toast(ToastKind.OK, "已允许通知，自动更新密码后会显示可撤销提示")
+        notifStatus = AutofillNotifier.notificationStatus(ctx)
+        if (granted) store.toast(ToastKind.OK, "已允许通知，自动改密 / 登录保存后会显示可撤销提示")
     }
 
     fun setSetting(key: String, value: Any) {
@@ -475,8 +476,13 @@ private fun AutofillTabContent(store: VaultStore, data: JSONObject) {
                 setSetting("appAutofillEnabled", on)
                 store.toast(ToastKind.OK, if (on) "App 自动填充已开启" else "App 自动填充已关闭（已锁定状态也会记住）")
             }, "App 自动填充（手机应用中的登录 / 改密表单）")
+            DividerLine(Modifier.padding(vertical = 10.dp))
+            CheckRow(loginSave, { on ->
+                setSetting("loginSaveEnabled", on)
+                store.toast(ToastKind.OK, if (on) "登录成功后自动保存已开启" else "登录成功后自动保存已关闭")
+            }, "登录成功后自动保存 / 更新账号")
             Spacer(Modifier.height(6.dp))
-            Hint("App 自动填充需要先在条目编辑页的「自动填充 App」中选择对应应用；未手动绑定时，若 App 包名包含条目网址域名的主体词（例如 taobao.com → com.taobao.taobao）也会自动匹配。两个开关同时作用于系统自动填充服务和可选的辅助填充（无障碍）。")
+            Hint("App 自动填充需要先在条目编辑页的「自动填充 App」中选择对应应用；未手动绑定时，若 App 包名包含条目网址域名的主体词（例如 taobao.com → com.taobao.taobao）也会自动匹配。两个开关同时作用于系统自动填充服务和可选的辅助填充（无障碍）。登录自动保存对网页与 App 都生效：登录成功后系统弹出「保存到 VaultBox？」，点「保存」后同网站 / 同 App 且同用户名的账号会更新密码（旧密码进入密码历史），新账号自动分类并带出模板字段，可在通知中撤销。")
             DividerLine(Modifier.padding(vertical = 10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -565,20 +571,38 @@ private fun AutofillTabContent(store: VaultStore, data: JSONObject) {
         }
     }
 
-    SectionHeading("改密通知", "自动更新密码后，VaultBox 会发送一条本机通知（带「撤销」按钮），并在应用内顶部显示同样可撤销的提示。Android 13+ 需要通知权限；未授权时仅保留应用内提示。", "🔔")
+    val nStatus = notifStatus
+    val nAllowed = nStatus == AutofillNotifier.Status.ALLOWED
+    val nLabel = when (nStatus) {
+        AutofillNotifier.Status.ALLOWED -> "已允许"
+        AutofillNotifier.Status.PERMISSION_DENIED -> "未授权通知权限"
+        AutofillNotifier.Status.DISABLED -> "系统通知已关闭"
+        AutofillNotifier.Status.CHANNEL_DISABLED -> "通知渠道被关闭"
+    }
+    SectionHeading("改密 / 登录保存通知", "自动更新密码或登录成功后保存账号时，VaultBox 会发送一条本机通知（带「撤销」按钮），并在应用内顶部显示同样可撤销的提示。Android 13+ 需要通知权限；未授权或通知被关闭时系统通知不会出现，提示会保留并在下次打开 VaultBox 时在顶部显示。", "🔔")
     PanelBox(Modifier.fillMaxWidth(), p = p, contentPadding = PaddingValues(14.dp)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("通知权限", color = p.text, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                Text("通知状态", color = p.text, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 Chip(
-                    if (notifAllowed) "已允许" else "未允许",
-                    if (notifAllowed) p.ok else p.warning,
-                    if (notifAllowed) p.ok.copy(alpha = 0.14f) else p.warning.copy(alpha = 0.14f),
-                    if (notifAllowed) p.ok.copy(alpha = 0.4f) else p.warning.copy(alpha = 0.4f),
+                    nLabel,
+                    if (nAllowed) p.ok else p.warning,
+                    if (nAllowed) p.ok.copy(alpha = 0.14f) else p.warning.copy(alpha = 0.14f),
+                    if (nAllowed) p.ok.copy(alpha = 0.4f) else p.warning.copy(alpha = 0.4f),
                 )
             }
+            when (nStatus) {
+                AutofillNotifier.Status.PERMISSION_DENIED ->
+                    Hint("尚未授予通知权限（Android 13+ 默认关闭）。点「请求通知权限」并在系统弹窗中选「允许」，否则改密 / 登录保存只会保留应用内提示。")
+                AutofillNotifier.Status.DISABLED ->
+                    Hint("系统已关闭 VaultBox 的通知。点「打开系统通知设置」重新开启。")
+                AutofillNotifier.Status.CHANNEL_DISABLED ->
+                    Hint("「自动填充与改密通知」渠道被关闭了。点「打开通知渠道设置」重新开启该渠道。")
+                AutofillNotifier.Status.ALLOWED ->
+                    Hint("通知已可用：改密更新、登录后更新 / 新建账号时会显示带「撤销」按钮的通知。")
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && nStatus == AutofillNotifier.Status.PERMISSION_DENIED) {
                     VButton(
                         "请求通知权限",
                         {
@@ -587,7 +611,22 @@ private fun AutofillTabContent(store: VaultStore, data: JSONObject) {
                             }
                         },
                         small = true,
-                        enabled = !notifAllowed,
+                    )
+                }
+                if (nStatus == AutofillNotifier.Status.CHANNEL_DISABLED && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    VButton(
+                        "打开通知渠道设置",
+                        {
+                            try {
+                                val i = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                                    .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                                    .putExtra(Settings.EXTRA_CHANNEL_ID, AutofillNotifier.CHANNEL_ID)
+                                ctx.startActivity(i)
+                            } catch (_: Exception) {
+                                store.toast(ToastKind.ERR, "无法打开通知渠道设置")
+                            }
+                        },
+                        small = true,
                     )
                 }
                 VButton(
@@ -606,7 +645,7 @@ private fun AutofillTabContent(store: VaultStore, data: JSONObject) {
                 )
                 VButton("刷新状态", {
                     statusTick++
-                    notifAllowed = AutofillNotifier.notificationsAllowed(ctx)
+                    notifStatus = AutofillNotifier.notificationStatus(ctx)
                 }, kind = BtnKind.Secondary, small = true)
             }
         }

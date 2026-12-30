@@ -222,6 +222,9 @@ class VaultAutofillService : AutofillService() {
                 return
             }
             val builder = FillResponse.Builder()
+            // Only offer the login-save prompt while unlocked: a locked vault cannot save and
+            // prompting to save only to report "locked" afterwards would be confusing.
+            val loginSave = store.loginSaveEnabledCached() && store.phase == Phase.VAULT
 
             if (store.phase != Phase.VAULT) {
                 if (!store.hasVault() || store.phase == Phase.SETUP) {
@@ -256,13 +259,21 @@ class VaultAutofillService : AutofillService() {
                 )
                 builder.setAuthentication(ids.toTypedArray(), pi.intentSender, presentation)
                 if (form.isChangeForm) addChangeSaveInfo(builder, form)
+                else if (form.isLoginForm && loginSave) addLoginSaveInfo(builder, form)
                 callback.onSuccess(builder.build())
                 return
             }
 
             val matches = if (isApp) store.autofillLookupApp(appPkg) else store.autofillLookup(host!!)
             if (matches.isEmpty()) {
-                callback.onSuccess(null)
+                // No saved account yet: still offer the system "save to VaultBox?" prompt after login
+                // so a new login can be saved (mirrors desktop login auto-save).
+                if (form.isLoginForm && loginSave) {
+                    addLoginSaveInfo(builder, form)
+                    callback.onSuccess(builder.build())
+                } else {
+                    callback.onSuccess(null)
+                }
                 return
             }
             if (form.isChangeForm) {
@@ -281,6 +292,7 @@ class VaultAutofillService : AutofillService() {
                     ds.setValue(pw.id, AutofillValue.forText(m.password))
                     builder.addDataset(ds.build())
                 }
+                if (loginSave) addLoginSaveInfo(builder, form)
             }
             callback.onSuccess(builder.build())
         } catch (e: Exception) {
@@ -293,7 +305,35 @@ class VaultAutofillService : AutofillService() {
         try {
             val structure = request.fillContexts.lastOrNull()?.structure
             val form = structure?.let { parseAutofillStructure(it) }
-            if (form == null || !form.isChangeForm) {
+            if (form == null) {
+                callback.onSuccess()
+                return
+            }
+            if (!form.isChangeForm) {
+                if (!form.isLoginForm) {
+                    callback.onSuccess()
+                    return
+                }
+                val pw = form.loginPassword?.currentValue ?: ""
+                val user = form.username?.currentValue ?: ""
+                if (pw.isEmpty()) {
+                    callback.onSuccess()
+                    return
+                }
+                val host = form.host ?: ""
+                val appPkg = if (host.isEmpty()) form.packageName.trim() else ""
+                if (host.isEmpty() && appPkg.isEmpty()) {
+                    callback.onSuccess()
+                    return
+                }
+                store.tryAutoLoginSave(
+                    domain = host,
+                    url = if (host.isNotEmpty()) "https://$host/" else "",
+                    packageName = appPkg,
+                    title = if (host.isNotEmpty()) host else appLabel(appPkg),
+                    username = user,
+                    password = pw,
+                )
                 callback.onSuccess()
                 return
             }
@@ -322,7 +362,38 @@ class VaultAutofillService : AutofillService() {
             callback.onSuccess()
         } catch (e: Exception) {
             Log.w(TAG, "onSaveRequest failed: ${e.javaClass.simpleName}")
-            callback.onFailure("VaultBox 处理改密结果失败")
+            callback.onFailure("VaultBox 处理保存结果失败")
+        }
+    }
+
+    private fun appLabel(pkg: String): String {
+        if (pkg.isEmpty()) return "App"
+        return try {
+            val ai = packageManager.getApplicationInfo(pkg, 0)
+            packageManager.getApplicationLabel(ai).toString().ifBlank { pkg }
+        } catch (_: Exception) {
+            pkg
+        }
+    }
+
+    private fun addLoginSaveInfo(builder: FillResponse.Builder, form: ParsedAutofillForm) {
+        val pw = form.loginPassword ?: return
+        try {
+            val ids = ArrayList<AutofillId>()
+            var types = SaveInfo.SAVE_DATA_TYPE_PASSWORD
+            form.username?.let {
+                ids.add(it.id)
+                types = types or SaveInfo.SAVE_DATA_TYPE_USERNAME
+            }
+            ids.add(pw.id)
+            // Browsers do not always call AutofillManager.commit() on HTML form submit;
+            // save-on-all-views-invisible also fires after the page navigates away on success.
+            val saveInfo = SaveInfo.Builder(types, ids.toTypedArray())
+                .setFlags(SaveInfo.FLAG_SAVE_ON_ALL_VIEWS_INVISIBLE)
+                .build()
+            builder.setSaveInfo(saveInfo)
+        } catch (e: Exception) {
+            Log.w(TAG, "login saveInfo failed: ${e.javaClass.simpleName}")
         }
     }
 

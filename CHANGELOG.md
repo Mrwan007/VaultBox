@@ -5,7 +5,7 @@
 > **发布约定（从 0.1.0 起生效）**：每次发布新版本，必须同时完成以下事项，缺一不可：
 > 1. 在本文**最顶部**新增 `## [版本号] - YYYY-MM-DD` 小节，写明新增 / 变更 / 修复 / 安全 / 验证 / 已知限制 / 升级说明；
 > 2. 同步更新 [`docs/使用说明.md`](docs/使用说明.md) 中受影响的功能说明与界面路径，并在文首更新「适用版本 / 文档更新日期」；
-> 3. 同步修改版本号：Windows 桌面版 `package.json`、`src-tauri/Cargo.toml`、`src-tauri/tauri.conf.json`（当前均为 `0.1.0`）；Android `android-native/app/build.gradle.kts` 的 `versionName` / `versionCode`（当前 `0.4.0` / `4`）；
+> 3. 同步修改版本号：Windows 桌面版 `package.json`、`src-tauri/Cargo.toml`、`src-tauri/tauri.conf.json`（当前均为 `0.1.0`）；Android `android-native/app/build.gradle.kts` 的 `versionName` / `versionCode`（当前 `0.5.0` / `6`）；
 > 4. 重新执行构建与测试，并在本文件的小节中记录验证结果；`dist/`、`VaultBox.exe`、`VaultBox-Mobile.apk` 与文档保持同版本。
 >
 > 版本号采用语义化版本 `主版本.次版本.修订号`：功能新增升次版本，问题修复升修订号，不兼容的数据/协议变更升主版本（当前数据格式与备份格式的兼容性见各版本说明）。
@@ -19,7 +19,7 @@
 | 文件 | 版本 | 说明 |
 | --- | --- | --- |
 | `VaultBox.exe` | Windows 桌面版 **0.1.0** | 单文件自包含（Tauri 2 + Rust 后端 + 内嵌界面 + 浏览器扩展 + `WebView2Loader.dll`），无需安装、无需 Node.js；5,235,712 字节，SHA-256 `2741B63B605B1A4CA0B1AB5CACEB33E7030306CC7217DCFFF36610144654A807` |
-| `VaultBox-Mobile.apk` | Android 原生版 **0.4.0**（versionCode 4） | 与 2026-12-29 构建的 APK 相同，本次无变更；签名密钥保持不变（`android/vaultbox-mobile.keystore`） |
+| `VaultBox-Mobile.apk` | Android 原生版 **0.5.0**（versionCode 6） | 2026-12-31 更新：新增**登录成功后自动保存 / 更新账号**（系统保存提示 + 自动分类 + 新建账号可撤销）、**修复 Android 13+ 通知权限导致的改密 / 保存通知不显示**（解锁后一次性请求权限、精确通知状态与设置入口、通知失败时保留应用内提示）；与桌面版 0.1.0 默认设置对齐；10,041,163 字节，SHA-256 `41550A4D5679FEA630EB02AFD64E9AFE248B261D5A2A2B95E4718FABC8E99224`；详见下方 `[0.5.0]` 小节 |
 
 本次是首个公开开源版本（规划中），0.1.0 汇总了此前全部桌面 / 手机功能，并在最后一轮补充了**管理员权限程序（雷神加速器 `leigod.exe` 等）的桌面自动填充支持**与**发布文档体系**。
 
@@ -108,7 +108,7 @@
 - 备份列表、手动立即备份、验证备份、从备份恢复；恢复前先「验证并预览」，已解锁时可选择**合并到当前保险库**（按 `updatedAt` 合并，较新覆盖较旧、本机独有数据保留）或**覆盖恢复**（二次确认，覆盖前自动复制现有 `vault.vbx` 到 `safety/` 作为保护副本，替换后重建后端会话并刷新界面；暂停 / 排空自动保存避免旧数据写回）。
 - 导出加密备份 `.vaultbox`；导出明文 CSV / JSON（需重新验证主密码或恢复密钥，界面明确警告未加密）；CSV 导入向导（UTF-8、自动列映射、预览、跳过无法识别行）。
 
-**手机版（Android 原生 0.4.0）与局域网同步**
+**手机版（Android 原生 0.5.0）与局域网同步**
 
 - 原生 Kotlin + Jetpack Compose，`com.vaultbox.mobile`，`minSdk 24`、`targetSdk 35`；同一套 Argon2id + XChaCha20-Poly1305 加密格式与四种主题；锁定竖屏；禁止截屏 / 录屏与最近任务预览；剪贴板定时清除；退到后台 1 / 5 / 15 / 30 分钟或永不自动锁定（默认 5 分钟）。
 - 系统自动填充服务（Android 8.0+）：浏览器按域名匹配、原生 App 按包名 / 显式绑定 `autofillPackages` 匹配；网页自动填充与 App 自动填充两个独立开关；锁定状态给出解锁提示（原生 App 仅对已绑定 App 提示）；改密表单自动填旧密码，通过系统保存提示完成改密检测，自动更新密码、写入密码历史并发出带「撤销」动作的本机通知；可选无障碍辅助填充（默认关闭，只处理浏览器与单密码框原生 App 登录表单）。
@@ -154,7 +154,7 @@
   3. 结果：雷神加速器「手机号」输入框被填入测试号码 `13800138000`、「密码」输入框出现 15 个圆点（测试密码 `OldPass-Alpha-1`），VaultBox 右下角提示「已填充『Alpha 测试站』到 leigod.exe（13800138000）」（截图 `%TEMP%\vbx-e2e\elev-driver-filled.png`）。
   4. 过程中确认的两个现象：① 雷神加速器「手机号」输入框只接受数字（用邮箱 `alice@example.com` 作为测试用户名时手机号框拒绝该值，改用纯数字手机号即正常填入）；② WebView2 Runtime 150+ 在宿主以管理员身份运行时按安全策略忽略 `WEBVIEW2_*` 环境变量（含用于测试的 `--remote-debugging-port`），因此提权实例无法用 CDP 驱动，该测试改用 UI Automation + 模拟键盘完成（不影响任何产品功能）。
 - 未纳入自动化的部分：UAC 确认框本身无法由脚本自动点击（Windows 安全桌面），需要人工点「是」；将来如接入 CI，可考虑使用非交互测试驱动或自动提权测试专用构建。
-- Android 原生版 0.4.0：本次未改动 Android 源码与 APK；此前的 MuMu 模拟器（Android 12 / 15）实测结论见 `docs/使用说明.md` 第 13 节，尚未在实体手机上验证。
+- Android 原生版 0.5.0：见下方 `[0.5.0] - 2026-12-31` 小节（新增登录成功后自动保存 / 更新账号、修复通知权限问题；同一签名可直接覆盖 0.4.0 / 0.4.1）；此前的 MuMu 模拟器（Android 12 / 15）实测结论见 `docs/使用说明.md` 第 13 节，尚未在实体手机上验证。
 
 ### 已知限制
 
@@ -173,11 +173,86 @@
   3. 启动并解锁后，在「设置 → 自动填充」点击一次 **「注册桥接并导出扩展」** 刷新扩展文件与本机消息宿主路径，然后到 `edge://extensions` / `chrome://extensions` 重新加载 VaultBox 扩展。
   4. 数据文件 `vault.vbx` 与 `.vaultbox` 备份格式保持兼容，无需迁移；首次启动会自动释放新的 `WebView2Loader.dll` 到数据目录。
 - 需要使用管理员权限程序（如雷神加速器）时：升级后在「设置 → 自动填充 → 管理员权限程序」点击「以管理员身份重新启动」，在 UAC 中点「是」，重新解锁保险库后即可填充。
-- Android 0.4.0 APK 本次无变更，无需重装。
+- Android 原生版已同步更新为 **0.5.0**（同一签名，`VaultBox-Mobile.apk` 可直接覆盖安装 0.4.0 / 0.4.1；更新内容见 `[0.5.0]` 小节）；Windows 桌面版 `VaultBox.exe` 仍为 0.1.0，无需重新下载。
 
 ---
 
-## [0.4.0] - 2026-12-29（Android 原生版，当前 `VaultBox-Mobile.apk`）
+## [0.5.0] - 2026-12-31（Android 原生版，当前 `VaultBox-Mobile.apk`）
+
+Android 原生版使用独立版本号；本版本把桌面版 0.1.0 的**登录成功后自动保存 / 更新账号**能力带到手机，并修复 Android 13+ 上改密 / 保存通知不显示的问题（合并了原 0.4.1 的默认设置对齐与桌面字段透传维护）。
+
+### 新增
+
+**登录成功后自动保存 / 更新账号（网页与 App，系统自动填充 `SaveInfo`）**
+
+- 登录表单（单密码框 + 用户名/邮箱框）在**已解锁**、`loginSaveEnabled` 开启且对应网页 / App 自动填充开关开启时，附加系统 `SaveInfo`（`SAVE_DATA_TYPE_USERNAME | PASSWORD`，`FLAG_SAVE_ON_ALL_VIEWS_INVISIBLE`）。登录成功后 Android 系统弹出「要将密码和用户名保存到 VaultBox 吗？」/「要在 VaultBox 中更新密码和用户名吗？」，点「保存 / 更新」后在后台合并（`onSaveRequest` → `VaultStore.tryAutoLoginSave` → `AutofillLogic.applyLoginSave`），规则与桌面版 `save_login` 一致：
+  - 同网站（精确域名 / 子域名，或保存的网址与当前页面互为父子域名）或同 App（显式绑定 `autofillPackages`，或包名包含保存网址的品牌词）且**用户名相同（忽略大小写）**：更新密码，旧密码写入「密码历史」（最新在前、最多 20 条），记录撤销信息；若新密码与已保存密码相同，只更新最近使用 / 更新时间，不弹通知、不记历史。
+  - **用户名不同或没有匹配账号**：新建条目并按域名 / 标题 / 用户名自动分类到内置分类（邮箱、金融、游戏、工作、开发、软件、社交、购物等规则，默认购物），带出该分类模板字段，`passwordHistory: []`、`desktopProcesses: []`；原生 App 新建的条目自动把包名写入 `autofillPackages`（下次打开同一 App 即可看到候选），网页条目的网址为 `https://<域名>/`。
+  - 用户名留空时：优先选择密码相同的匹配条目，其次唯一的匹配条目；存在多个无法确定的匹配账号时返回 `ambiguous` 并提示不保存。
+  - 没有任何已保存账号的网站 / App 也会在登录表单上提供保存提示（此前无匹配账号时直接不返回响应，无法保存新登录）。
+- **新建账号可撤销**：`PendingUndo.prevItem` 改为可空（`null` 表示新建条目）；撤销时若新条目的密码未被再次修改则直接删除该条目（`applyUndoCreatedItem`），否则提示冲突。更新密码的撤销继续恢复改密前的完整条目（`applyUndoToData`）。
+- 「设置 → 自动填充」新增 **「登录成功后自动保存 / 更新账号」** 开关（`settings.loginSaveEnabled`，默认 `true`）；设置值缓存在 `SharedPreferences`，锁定状态下的自动填充服务也能读取；新建保险库默认设置（`Defaults.kt`）补齐与桌面版 0.1.0 一致的 `loginSaveEnabled: true`、`desktopAutofillEnabled: true`、`desktopHotkey: "Ctrl+Alt+F"`，手机编辑账号 / 局域网同步继续原样透传桌面专用字段（`desktopProcesses` 等）。
+
+**通知状态、权限引导与持久化提示**
+
+- `AutofillNotifier` 新增精确通知状态 `notificationStatus()`：`ALLOWED`（已允许）/ `PERMISSION_DENIED`（Android 13+ 未授予 `POST_NOTIFICATIONS`）/ `DISABLED`（系统通知总开关关闭）/ `CHANNEL_DISABLED`（`vaultbox_autofill` 渠道被关闭）；发送前自动确保通知渠道存在，发送失败（权限 / 渠道 / 异常）返回 `false` 而不是静默吞掉。
+- 解锁进入保险库后（Android 13+）**一次性**请求 `POST_NOTIFICATIONS` 权限（记录 `notifPermissionAsked`，拒绝后不再反复打扰）；设置页仍可手动重新请求。
+- 「设置 → 自动填充」的 **「改密 / 登录保存通知」** 区块显示上述精确状态，并按状态提供按钮：**「请求通知权限」**、**「打开通知渠道设置」**（直达 VaultBox 的 `vaultbox_autofill` 渠道）、**「打开系统通知设置」**、**「刷新状态」**。
+- 通知文案区分三种场景，均带 **「撤销」** 动作（`VaultUndoReceiver` → `VaultStore.undoAutoChange`）：改密更新「VaultBox 已更新密码」、登录更新「VaultBox 已更新账号」、登录新建「VaultBox 已保存新账号」（含分类名）；应用内顶部提示同步区分，标题改为「自动填充已保存 / 更新」。
+- **通知不可用时的兜底**：如果通知未发出（未授权 / 通知被关闭 / 渠道被关闭 / 保险库已锁定等），VaultBox 把提示内容与 `changeId`（不含密码）暂存到本机 `SharedPreferences` 的 `pending_auto_notice`，下次解锁 / 打开保险库时在应用内顶部显示；若撤销记录仍在内存中，提示保留「撤销」按钮。
+
+### 变更
+
+- 版本号：`versionName 0.4.1` / `versionCode 5`（未单独发布，仅短暂替换过 Release 附件）→ **`0.5.0` / `versionCode 6`**；包名 `com.vaultbox.mobile`、`minSdk 24`、`targetSdk 35` 不变，沿用同一签名密钥（证书 SHA-256 `b2afbc7255dadd3dcf97be2673bb0e3489d39236c49433379a22e4ae71dcffe5`）。`versionCode` 直接升到 6，确保装过 versionCode 5 维护包的设备也能正常覆盖升级。
+- 锁定状态下不再对登录表单附加 `SaveInfo`（避免先提示保存、点保存后又报「已锁定未保存」的困惑）；改密表单保持原有行为。
+- 文档：`README.md`、`docs/使用说明.md`、`docs/开发说明.md`、`CONTRIBUTING.md` 与 `CHANGELOG.md` 的 Android 当前版本同步为 `0.5.0`。
+
+### 修复
+
+- 修复 **Android 13+ 上改密 / 登录保存通知不显示** 的问题：此前只在设置页手动点「请求通知权限」，从未授权时系统通知被静默丢弃；现在解锁后自动请求一次权限、设置页显示精确状态（未授权 / 系统关闭 / 渠道关闭）与对应修复按钮，通知发不出去时提示会保留并在下次打开保险库时显示在应用内。
+- 修复自动填充新建账号后无法撤销的问题（撤销记录支持 `prevItem = null` 的「新建」类型，撤销即删除该新账号）。
+- 修复通知发送失败被静默忽略的问题（`post()` 返回布尔结果，失败即进入持久化提示兜底）。
+
+### 安全与隐私
+
+- 仍然**完全离线**：登录保存只在本机进程内处理系统 `SaveInfo` 回调，不上传任何数据、不新增网络权限；新增的运行时权限请求仅针对已声明的 `POST_NOTIFICATIONS`。
+- 撤销记录只保存在进程内存（锁定 / 退出即清除）；持久化的待显示提示只保存提示文案、类型与 `changeId`，**不保存密码**。
+- 登录自动保存仍受「已解锁 + `loginSaveEnabled` + 对应网页 / App 自动填充开关」三重门控；锁定状态不提示保存。
+- 全部测试使用 MuMu 模拟器内的独立测试保险库与测试 App，未触碰真实保险库 / 真实手机数据。
+
+### 验证
+
+- 在 `android-native/` 使用 Gradle 8.11.1（JDK 17、Android SDK 35、`assembleRelease --offline`）构建并签名成功。
+- `apksigner verify --print-certs`：签名校验通过，证书 SHA-256 与 0.4.0 一致（`b2afbc7255dadd3dcf97be2673bb0e3489d39236c49433379a22e4ae71dcffe5`）；APK 10,041,163 字节，SHA-256 `41550A4D5679FEA630EB02AFD64E9AFE248B261D5A2A2B95E4718FABC8E99224`。
+- `aapt dump badging`：`package com.vaultbox.mobile`、`versionCode 6`、`versionName 0.5.0`、`minSdk 24`、`targetSdk 35`。
+- **MuMu 模拟器 Android 12（SDK 32）实测**：
+  1. 从模拟器上已安装的 0.4.0（versionCode 4）直接用 `adb install -r` 覆盖安装 0.5.0（versionCode 6）成功，数据与签名兼容；创建测试保险库并解锁。
+  2. 「设置 → 自动填充」显示新增的「登录成功后自动保存 / 更新账号」开关与「改密 / 登录保存通知」区块，通知状态显示「已允许」（Android 12 安装即授予通知权限）。
+  3. 测试 App（`com.example.vbxtestapp`，标准 Android 输入框）登录页聚焦用户名后，系统自动填充弹出 VaultBox 候选 `VBox Test App · alice@example.com` 等账号，点选即填入用户名和密码。
+  4. 登录表单在没有任何已保存账号时输入 `alice@example.com` / `TestPass-123` 并提交 → 系统弹出「要将密码和用户名保存到 VaultBox 吗？」→ 点「保存」→ 自动新建条目（标题 `VBox Test App`、自动分类「网站/购物」、带出模板字段、绑定 `com.example.vbxtestapp`），发出通知「VaultBox 已保存新账号 / 已保存新账号「VBox Test App」到「网站/购物」」（渠道 `vaultbox_autofill`，带「撤销」动作），应用内顶部同步显示可撤销提示。
+  5. 在应用内点「撤销」→ 提示「已撤销：已删除新建账号「VBox Test App」」，账号数回到 0。
+  6. 再次登录保存创建账号后，用同一用户名 + 新密码 `Updated-789` 登录 → 系统弹出「要在 VaultBox 中更新密码和用户名吗？」→ 点「更新」→ 通知变为「VaultBox 已更新账号 / 已更新「VBox Test App」的登录密码，旧密码已存入密码历史」，账号总数保持不变（走的是更新而非新建）。
+  7. 在应用内点「撤销」→ 提示「已撤销：「VBox Test App」的密码已恢复为旧密码」，系统通知被取消，账号编辑页密码强度回到旧密码对应的 79 bit（`Updated-789` 为 72 bit），账号数不变。
+- **本轮未在模拟器上覆盖的路径**（如实记录）：Android 13+ 的 `POST_NOTIFICATIONS` 运行时权限弹窗与「未授权 / 系统关闭 / 渠道关闭」状态切换（MuMu Android 12 没有该运行时权限，代码路径已编译通过并做了静态检查）；通知栏「撤销」按钮的广播触发（与已验证的应用内「撤销」共用同一个 `undoAutoChange` 路径）；浏览器（Chrome）网页登录的 `SaveInfo` 流程（原生 App 的 `SaveInfo` 已验证，网页与 App 共用同一套 `onFillRequest` / `onSaveRequest` / `tryAutoLoginSave` 代码）；未在实体手机上验证（本机无实体 Android 手机）。
+
+### 已知限制
+
+- 手机端的登录自动保存依赖 **Android 系统保存提示**：必须由你在系统弹窗中点「保存 / 更新」才会写入；并非所有浏览器 / App 都会在登录后触发 `SaveInfo`（例如无页面跳转、表单未隐藏且未调用提交的页面可能不弹提示）。
+- 系统保存提示无法像桌面扩展那样等待确认登录成功 / 失败后再保存：登录失败时也可能弹出提示，请点「不用了」；多步登录 / 验证码页面可能只在最终页面才触发保存。
+- 网页登录新建条目时拿不到页面标题，标题使用域名（原生 App 使用应用名称）；用户名留空且存在多个匹配账号时不会保存（避免覆盖错误账号）。
+- 撤销仅在本次运行 / 本次解锁期间有效；锁定后撤销记录清除，待显示的持久化提示会失去「撤销」按钮（旧密码仍可在「密码历史」查看）。
+- 桌面版专属功能（全局快捷键、托盘 / 开机自启、QQ 自绘密码框、管理员权限程序提权）不适用于 Android；Android 的原生 App 自动填充由系统自动填充服务与可选无障碍辅助填充覆盖。
+- 手机版尚未在实体手机上验证（仅在 MuMu 模拟器上实测），暂未提供 iOS 版。
+
+### 升级说明
+
+- Android 0.4.0 / 0.4.1（versionCode 4 / 5）用户：直接用新的 `VaultBox-Mobile.apk`（0.5.0，versionCode 6）覆盖安装即可，同一签名、数据格式与保险库文件兼容，无需迁移；已有保险库的 `loginSaveEnabled` 缺省按 `true` 处理（可在「设置 → 自动填充」关闭）。
+- Android 13+ 用户：升级后首次解锁保险库时系统会询问通知权限，请选「允许」；若曾拒绝，可到「设置 → 自动填充 → 改密 / 登录保存通知」点「请求通知权限」或「打开系统通知设置」。
+- Windows 桌面版 `VaultBox.exe` 仍为 0.1.0（SHA-256 `2741B63B605B1A4CA0B1AB5CACEB33E7030306CC7217DCFFF36610144654A807`），本次无需重新下载。
+
+---
+
+## [0.4.0] - 2026-12-29（Android 原生版）
 
 Android 原生版使用独立版本号；APK 与同一天的 Windows 桌面功能更新分开发布。
 

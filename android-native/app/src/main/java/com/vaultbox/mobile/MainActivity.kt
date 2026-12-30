@@ -1,11 +1,15 @@
 package com.vaultbox.mobile
 
+import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -31,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,6 +46,25 @@ import kotlinx.coroutines.delay
 @Composable
 fun AppRoot(store: VaultStore) {
     LaunchedEffect(Unit) { store.init() }
+    val ctx = LocalContext.current
+    val notifPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> }
+    // Android 13+ denies POST_NOTIFICATIONS by default. Ask once after the vault is
+    // opened so password-change / login-save notifications & undo actually work.
+    LaunchedEffect(store.phase) {
+        if (store.phase == Phase.VAULT &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !AutofillNotifier.permissionGranted(ctx)
+        ) {
+            val prefs = ctx.getSharedPreferences("vaultbox", android.content.Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("notifPermissionAsked", false)) {
+                prefs.edit().putBoolean("notifPermissionAsked", true).apply()
+                try {
+                    notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
     val p = paletteOf(store.themeId)
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -117,7 +141,7 @@ private fun AutoNoticeHost(store: VaultStore, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            if (notice.canUndo) "自动填充已更新密码" else "VaultBox 提示",
+            if (notice.canUndo) "自动填充已保存 / 更新" else "VaultBox 提示",
             color = border,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,

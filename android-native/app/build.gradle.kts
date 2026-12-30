@@ -13,8 +13,8 @@ android {
         applicationId = "com.vaultbox.mobile"
         minSdk = 24
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 6
+        versionName = "0.5.0"
     }
 
     signingConfigs {
