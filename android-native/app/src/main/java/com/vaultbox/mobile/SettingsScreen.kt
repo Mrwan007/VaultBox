@@ -500,6 +500,20 @@ private fun AutofillTabContent(store: VaultStore, data: JSONObject) {
         }
     }
 
+    SectionHeading("网页登录没反应？先看这里", "系统自动填充由浏览器决定何时调用 VaultBox；以下情况浏览器根本不会通知 VaultBox，所以不会出现候选，也不会弹出保存提示。", "🌐")
+    PanelBox(Modifier.fillMaxWidth(), p = p, contentPadding = PaddingValues(14.dp)) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("① 只支持 https:// 页面（Chrome / Edge 等 Chromium 内核浏览器的限制）", color = p.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text("访问 http:// 开头的网站时，系统不会把登录 / 改密表单交给任何第三方密码管理器，因此既不会自动填充，也不会弹出「保存到 VaultBox」。这是浏览器的安全限制，VaultBox 无法通过设置绕过。请改用 https:// 网站，或开启下方「辅助填充（无障碍）」来手动点按填入。", color = p.muted, fontSize = 12.sp, lineHeight = 17.sp)
+            Text("② Chrome 135 及以上需要允许第三方自动填充", color = p.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text("在 Chrome 菜单 → 设置 → 自动填充服务中，把「使用其他服务自动填充」设为开启（不要选「使用 Chrome 自带的密码管理工具」）。否则 Chrome 会只使用自带密码管理，完全不调用 VaultBox；Edge 等 Chromium 浏览器同理。", color = p.muted, fontSize = 12.sp, lineHeight = 17.sp)
+            Text("③ 夸克 / UC / 手机自带浏览器等通常不接入系统自动填充", color = p.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text("这些浏览器多数不会触发 Android 的自动填充服务。请开启下方「可选：辅助填充（无障碍）」：聚焦登录页面的密码输入框后，屏幕顶部会出现 VaultBox 小条，点一下账号即可填入用户名和密码（对 http:// 和 https:// 页面都有效）。", color = p.muted, fontSize = 12.sp, lineHeight = 17.sp)
+            Text("④ 辅助填充不能代替「登录自动保存」", color = p.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text("系统「保存到 VaultBox？」提示只在 https:// 页面且由系统自动填充触发时才会出现。http:// 网站或仅靠无障碍辅助填充时，浏览器不允许读取你在页面上新输入的密码；在 http 网站修改密码后，请在 VaultBox 中手动编辑账号更新密码（旧密码会进入密码历史）。", color = p.muted, fontSize = 12.sp, lineHeight = 17.sp)
+        }
+    }
+
     SectionHeading("系统自动填充服务", "Android 8.0+ 的标准自动填充。开启后，在浏览器或手机 App 的账号/密码输入框获得焦点时，系统会弹出 VaultBox 的账号候选项，解锁状态直接填充，锁定状态会引导先解锁。", "🤖")
     PanelBox(Modifier.fillMaxWidth(), p = p, contentPadding = PaddingValues(14.dp)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -540,7 +554,7 @@ private fun AutofillTabContent(store: VaultStore, data: JSONObject) {
         }
     }
 
-    SectionHeading("可选：辅助填充（无障碍）", "默认关闭。部分浏览器或手机应用不触发标准自动填充时，可手动开启；开启后仅在浏览器或已绑定应用的密码框聚焦时显示一个本机填充小条（点按账号填入用户名和密码）。不读取、不保存、不上传页面内容。", "♿")
+    SectionHeading("可选：辅助填充（无障碍）", "默认关闭。浏览器不支持系统自动填充（夸克、UC、手机自带浏览器等）或访问 http:// 网站时使用：聚焦密码框后在屏幕顶部小条里点账号，即可填入用户名和密码。不依赖自动填充服务，不能自动读取新输入的密码（不提供登录自动保存）。不读取、不保存、不上传页面内容。", "♿")
     PanelBox(Modifier.fillMaxWidth(), p = p, contentPadding = PaddingValues(14.dp)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -126,8 +126,9 @@ class VaultAccessibilityService : AccessibilityService() {
 
     private fun isAddressBar(node: AccessibilityNodeInfo): Boolean {
         val id = (node.viewIdResourceName ?: "").lowercase(Locale.ROOT)
-        return id.contains("url_bar") || id.contains("location_bar") || id.contains("search_box") ||
-            id.contains("toolbar") || id.contains("omnibox")
+        return id.contains("url_bar") || id.contains("urlbar") || id.contains("location_bar") ||
+            id.contains("search_box") || id.contains("search_bar") || id.contains("toolbar") ||
+            id.contains("omnibox") || id.contains("address")
     }
 
     private fun sameNode(a: AccessibilityNodeInfo?, b: AccessibilityNodeInfo?): Boolean {
@@ -173,14 +174,14 @@ class VaultAccessibilityService : AccessibilityService() {
             } ?: continue
             for (n in nodes) {
                 val t = (n.text?.toString() ?: "").ifBlank { n.contentDescription?.toString() ?: "" }
-                val host = normalizeAutofillHost(t)
+                val host = extractHostFromAddressText(t)
                 if (host != null) return host
             }
         }
         for (n in collectEditableNodes(root)) {
             if (!isAddressBar(n)) continue
             val t = (n.text?.toString() ?: "").ifBlank { n.contentDescription?.toString() ?: "" }
-            val host = normalizeAutofillHost(t)
+            val host = extractHostFromAddressText(t)
             if (host != null) return host
         }
         return null
@@ -479,7 +480,8 @@ class VaultAccessibilityService : AccessibilityService() {
         )
         private val ADDRESS_BAR_IDS = listOf(
             "url_bar", "location_bar", "mozac_browser_toolbar_url_view", "search_box_text",
-            "search_box", "address_bar", "omnibox",
+            "search_box", "address_bar", "address_text", "browser_url", "search_bar",
+            "url_bar_text", "urlbar", "omnibox",
         )
     }
 }

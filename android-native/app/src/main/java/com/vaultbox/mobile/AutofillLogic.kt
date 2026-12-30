@@ -141,6 +141,36 @@ fun hostMatches(pageHost: String, savedHost: String): Boolean {
         pageHost[pageHost.length - savedHost.length - 1] == '.'
 }
 
+private val HOSTNAME_RE = Regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
+private val IPV4_RE = Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")
+
+/** Whether a normalized host looks like a real hostname / IP rather than UI placeholder text. */
+fun looksLikeAutofillHost(host: String): Boolean {
+    if (host == "localhost") return true
+    if (host.matches(HOSTNAME_RE)) return true
+    if (host.matches(IPV4_RE)) return true
+    return host.startsWith("[") && host.endsWith("]") && host.length > 2
+}
+
+/**
+ * Parse host info from a browser address-bar label that may include prefixes or suffixes,
+ * e.g. "不安全 | example.com", "example.com/login", "https://user@example.com:8443/x".
+ * Used by the accessibility overlay (http pages / browsers without AutofillService support).
+ */
+fun extractHostFromAddressText(raw: String): String? {
+    val text = raw.trim()
+    if (text.isEmpty()) return null
+    val direct = normalizeAutofillHost(text)
+    if (direct != null && looksLikeAutofillHost(direct)) return direct
+    val tokens = text.split(Regex("[\\s|｜·•,，;；/\\\\]+")).filter { it.isNotBlank() }
+    for (tok in tokens) {
+        val cleaned = tok.trim().trim('"', '\'', '(', ')', '（', '）', '【', '】', '<', '>', ',', '，', ':', '：')
+        val h = normalizeAutofillHost(cleaned) ?: continue
+        if (looksLikeAutofillHost(h)) return h
+    }
+    return null
+}
+
 private fun tsOf(raw: String): Long = parseTimeMillis(raw) ?: 0L
 
 fun isActiveItem(item: JSONObject): Boolean = item.str("deletedAt").isEmpty()
